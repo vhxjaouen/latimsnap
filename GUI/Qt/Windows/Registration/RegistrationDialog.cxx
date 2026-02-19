@@ -39,6 +39,7 @@
 #include "ProcessEventsITKCommand.h"
 #include "OptimizationProgressRenderer.h"
 #include "QtVTKRenderWindowBox.h"
+#include "ImageWrapperBase.h"
 
 Q_DECLARE_METATYPE(RegistrationModel::Transformation)
 Q_DECLARE_METATYPE(RegistrationModel::SimilarityMetric)
@@ -440,6 +441,17 @@ void RegistrationDialog::on_btnReslice_clicked()
   // Set up interpolation options. Per-run default is Linear.
   QComboBox *cbInterp = new QComboBox(dialog);
   this->PopulateReslicerInterpCombo(cbInterp);
+  // Cubic / Sinc interpolation is only defined for scalar images.
+  ImageWrapperBase *wrapper = m_Model->GetMovingLayerWrapper();
+  if(wrapper && !wrapper->IsScalar())
+    {
+    for(int i = cbInterp->count() - 1; i >= 0; --i)
+      {
+      int data = cbInterp->itemData(i).toInt();
+      if(data == TRICUBIC || data == SINC_WINDOW_05)
+        cbInterp->removeItem(i);
+      }
+    }
   cbInterp->setCurrentIndex(1); // Linear
   lo->addRow(tr("&Interpolation:"), cbInterp);
 
@@ -478,6 +490,7 @@ void RegistrationDialog::on_btnReslice_clicked()
       case NEAREST_NEIGHBOR: method = NEAREST_NEIGHBOR; break;
       case TRILINEAR:        method = TRILINEAR;        break;
       case TRICUBIC:         method = TRICUBIC;         break;
+      case SINC_WINDOW_05:   method = SINC_WINDOW_05;   break;
       default:               method = TRILINEAR;        break;
       }
     m_Model->ResliceMovingImage(method);
@@ -543,6 +556,7 @@ void RegistrationDialog::PopulateReslicerInterpCombo(QComboBox *combo)
   combo->addItem(tr("Nearest Neighbor"), QVariant(NEAREST_NEIGHBOR));
   combo->addItem(tr("Linear"),           QVariant(TRILINEAR));
   combo->addItem(tr("B-Spline (order 3)"), QVariant(TRICUBIC));
+  combo->addItem(tr("Sinc (Windowed)"), QVariant(SINC_WINDOW_05));
 }
 
 void RegistrationDialog::BuildDeformableUi()
