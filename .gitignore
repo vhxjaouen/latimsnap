@@ -62,3 +62,10 @@ LaTIM-weights/
 # python package build artifacts
 Python/latimsnap_i2i/build/
 Submodules/cbctdenoise/build/
+# pTVreg generated/output artefacts
+pTVreg/runs/
+pTVreg/playground/
+pTVreg/matlab/
+pTVreg/**/__pycache__/
+pTVreg/**/*.egg-info/
+pTVreg/Isotropic_Total_Variation_Regularization_of_Displacements_in_Parametric_Image_Registration/
