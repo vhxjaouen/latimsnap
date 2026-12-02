@@ -135,4 +135,27 @@ RUN git clone --depth 1 --branch v5.4.0 https://github.com/InsightSoftwareConsor
 ENV ITK_DIR=/usr/local/lib/cmake/ITK-5.4
 ENV CXXFLAGS="-fpermissive"
 
+# The source tree is bind-mounted from the host and owned by a different uid,
+# which recent git refuses to read ("dubious ownership"); that breaks the
+# CMake git-version probe. Trust all directories inside the container.
+RUN git config --system --add safe.directory '*'
+
+# Qt runtime shared-library dependencies for the official Qt binaries
+# (lrelease/lupdate/uic/rcc and the app itself). Kept as a separate layer so
+# changing it does not rebuild the VTK/ITK layers above.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libglib2.0-0 \
+        libdouble-conversion3 \
+        libpcre2-16-0 \
+        libb2-1 \
+        libmd4c0 \
+        libharfbuzz0b \
+        libgraphite2-3 \
+        libpng16-16 \
+        libjpeg-turbo8 \
+        libbrotli1 \
+        libzstd1 \
+        libgl1-mesa-dri \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspaces/latimsnap
