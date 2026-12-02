@@ -23,7 +23,7 @@ class RemoteResourceSettings;
  * recently-accessed entries are deleted until the total is within the limit.
  * The entry just stored is never evicted, even if it alone exceeds the limit.
  *
- * Several ITK-SNAP processes can share the cache. Each public call re-reads
+ * Several LaTIM-SNAP processes can share the cache. Each public call re-reads
  * the metadata, changes it and writes it back while holding an exclusive lock
  * on <app_data_dir>/CacheMetadata.lock, so processes do not overwrite each
  * other's entries. The metadata file is replaced atomically.

@@ -203,7 +203,7 @@ string WorkspaceAPI::GetLayerActualPath(Registry &folder)
   string layer_file_full = folder["AbsolutePath"][""];
 
   // If the project has moved, try finding a relative location, the same way
-  // ITK-SNAP does when it opens the workspace
+  // LaTIM-SNAP does when it opens the workspace
   if(m_Moved)
     layer_file_full = IRISApplication::GetMovedFilePath(
           m_WorkspaceSavedDir, m_WorkspaceFileDir, layer_file_full);

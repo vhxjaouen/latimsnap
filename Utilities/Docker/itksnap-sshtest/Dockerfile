@@ -41,7 +41,7 @@ RUN if [ -n "$SSH_PUBLIC_KEY" ]; then \
         chown testuser:testuser /home/testuser/.ssh/authorized_keys; \
     fi
 
-# ── ITK-SNAP sample data ──────────────────────────────────────────────────────
+# ── LaTIM-SNAP sample data ──────────────────────────────────────────────────────
 # Downloads from NITRC. If the build fails here (NITRC may require a login
 # cookie for some releases), pre-download the zips, place them alongside this
 # Dockerfile, and replace the wget lines with COPY / RUN unzip.

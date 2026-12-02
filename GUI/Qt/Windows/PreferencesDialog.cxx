@@ -503,7 +503,7 @@ PreferencesDialog::PopulateLanguages()
   names["es"] = QStringLiteral("Español");
   names["zh_CN"] = QStringLiteral("简体中文");
 
-  // Offer each translation built into ITK-SNAP, named in its own language
+  // Offer each translation built into LaTIM-SNAP, named in its own language
   QStringList files = QDir(":/i18n").entryList(QStringList() << "itksnap_*.qm", QDir::Files, QDir::Name);
   for (const QString &file : files)
   {

@@ -6,8 +6,8 @@
     <message>
         <location filename="../Windows/AboutDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_AboutDialog.h" line="211"/>
-        <source>About ITK-SNAP</source>
-        <translation>ITK-SNAPについて</translation>
+        <source>About LaTIM-SNAP</source>
+        <translation>LaTIM-SNAPについて</translation>
     </message>
     <message>
         <location filename="../Windows/AboutDialog.ui" line="43"/>
@@ -69,8 +69,8 @@
     <message>
         <location filename="../Windows/AnnotationEditDialog.ui" line="94"/>
         <location filename="../../../../xc64dbg/ui_AnnotationEditDialog.h" line="137"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;One or more textual tags can be assigned to an annotation. Tags are not used directly by ITK-SNAP but may be used to label objects in the ITK-SNAP workspace for other software. Type in words separated by commas to create tags. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;1つ以上のテキストタグを注釈に割り当てることができます。タグはITK-SNAPで直接使われることはありませんが、他のソフトウェア用にITK-SNAPの作業空間内のオブジェクトにラベル付けするために使用される場合があります。カンマで区切って単語を入力し、タグを作成してください。 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;One or more textual tags can be assigned to an annotation. Tags are not used directly by LaTIM-SNAP but may be used to label objects in the LaTIM-SNAP workspace for other software. Type in words separated by commas to create tags. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;1つ以上のテキストタグを注釈に割り当てることができます。タグはLaTIM-SNAPで直接使われることはありませんが、他のソフトウェア用にLaTIM-SNAPの作業空間内のオブジェクトにラベル付けするために使用される場合があります。カンマで区切って単語を入力し、タグを作成してください。 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
 </context>
 <context>
@@ -203,8 +203,8 @@
     <message>
         <location filename="../Components/AnnotationToolPanel.cxx" line="49"/>
         <location filename="../Components/AnnotationToolPanel.cxx" line="77"/>
-        <source>ITK-SNAP Annotation Files (%1)</source>
-        <translation>ITK-SNAPアノテーションファイル (%1)</translation>
+        <source>LaTIM-SNAP Annotation Files (%1)</source>
+        <translation>LaTIM-SNAPアノテーションファイル (%1)</translation>
     </message>
     <message>
         <location filename="../Components/AnnotationToolPanel.cxx" line="62"/>
@@ -736,8 +736,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../View/CrosshairsInteractionMode.cxx" line="239"/>
-        <source>This key combination simulates a crash in ITK-SNAP. Do you want ITK-SNAP to crash now?</source>
-        <translation>このキーの組み合わせはITK-SNAPのクラッシュをシミュレートします。ITK-SNAPを今クラッシュさせますか？</translation>
+        <source>This key combination simulates a crash in LaTIM-SNAP. Do you want LaTIM-SNAP to crash now?</source>
+        <translation>このキーの組み合わせはLaTIM-SNAPのクラッシュをシミュレートします。LaTIM-SNAPを今クラッシュさせますか？</translation>
     </message>
 </context>
 <context>
@@ -917,8 +917,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningInfoDialog.ui" line="163"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningInfoDialog.h" line="181"/>
-        <source>&lt;h3&gt;ITK-SNAP Deep Learning Extensions&lt;/h3&gt;</source>
-        <translation>&lt;h3&gt;ITK-SNAP ディープラーニング拡張機能&lt;/h3&gt;</translation>
+        <source>&lt;h3&gt;LaTIM-SNAP Deep Learning Extensions&lt;/h3&gt;</source>
+        <translation>&lt;h3&gt;LaTIM-SNAP ディープラーニング拡張機能&lt;/h3&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningInfoDialog.ui" line="194"/>
@@ -1010,8 +1010,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="497"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerEditor.h" line="420"/>
-        <source>This will install (or re-install) the Python packages needed to run the ITK-SNAP deep learning extensions server locally.</source>
-        <translation>ITK-SNAP深層学習拡張サーバーをローカルで実行するために必要なPythonパッケージをインストール（または再インストール）します。</translation>
+        <source>This will install (or re-install) the Python packages needed to run the LaTIM-SNAP deep learning extensions server locally.</source>
+        <translation>LaTIM-SNAP深層学習拡張サーバーをローカルで実行するために必要なPythonパッケージをインストール（または再インストール）します。</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="500"/>
@@ -1022,8 +1022,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="516"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerEditor.h" line="424"/>
-        <source>Use the default location for installing Python packages needed to run the ITK-SNAP deep learning extension server.</source>
-        <translation>ITK-SNAP深層学習拡張サーバー用のPythonパッケージをデフォルトの場所にインストールします。</translation>
+        <source>Use the default location for installing Python packages needed to run the LaTIM-SNAP deep learning extension server.</source>
+        <translation>LaTIM-SNAP深層学習拡張サーバー用のPythonパッケージをデフォルトの場所にインストールします。</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="519"/>
@@ -1044,8 +1044,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="556"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerEditor.h" line="429"/>
-        <source>This will allow the local ITK-SNAP deep learning extension server to download trained models from huggingface.co without SSL certificate verification. Turn on this option if you encounter errors related to invalid or missing SSL certificates.</source>
-        <translation>これにより、ローカルのITK-SNAP深層学習拡張サーバーがSSL証明書検証なしでhuggingface.coから学習済みモデルをダウンロードできます。無効または欠落したSSL証明書に関するエラーが発生した場合にこのオプションを有効にしてください。</translation>
+        <source>This will allow the local LaTIM-SNAP deep learning extension server to download trained models from huggingface.co without SSL certificate verification. Turn on this option if you encounter errors related to invalid or missing SSL certificates.</source>
+        <translation>これにより、ローカルのLaTIM-SNAP深層学習拡張サーバーがSSL証明書検証なしでhuggingface.coから学習済みモデルをダウンロードできます。無効または欠落したSSL証明書に関するエラーが発生した場合にこのオプションを有効にしてください。</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="559"/>
@@ -1056,8 +1056,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="572"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerEditor.h" line="433"/>
-        <source>Select the location where Python packages needed to run the ITK-SNAP deep learning extension server will be installed.</source>
-        <translation>ITK-SNAP深層学習拡張サーバー用Pythonパッケージのインストール先を選択してください。</translation>
+        <source>Select the location where Python packages needed to run the LaTIM-SNAP deep learning extension server will be installed.</source>
+        <translation>LaTIM-SNAP深層学習拡張サーバー用Pythonパッケージのインストール先を選択してください。</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="591"/>
@@ -1080,14 +1080,14 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="638"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerEditor.h" line="443"/>
-        <source>Select the Python interpreter that will be used to run the local ITK-SNAP deep learning extensions server.</source>
-        <translation>ローカルのITK-SNAP深層学習拡張サーバーを実行するためのPythonインタープリターを選択してください。</translation>
+        <source>Select the Python interpreter that will be used to run the local LaTIM-SNAP deep learning extensions server.</source>
+        <translation>ローカルのLaTIM-SNAP深層学習拡張サーバーを実行するためのPythonインタープリターを選択してください。</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerEditor.ui" line="645"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerEditor.h" line="446"/>
-        <source>This is the location where Python packages needed to run the ITK-SNAP deep learning extension server will be installed.</source>
-        <translation>ここがITK-SNAP深層学習拡張サーバー用Pythonパッケージのインストール場所です。</translation>
+        <source>This is the location where Python packages needed to run the LaTIM-SNAP deep learning extension server will be installed.</source>
+        <translation>ここがLaTIM-SNAP深層学習拡張サーバー用Pythonパッケージのインストール場所です。</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerEditor.cxx" line="412"/>
@@ -1112,8 +1112,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerPanel.ui" line="45"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerPanel.h" line="152"/>
-        <source>ITK-SNAP Deep Learning Segmentation Extensions</source>
-        <translation>ITK-SNAP ディープラーニングセグメンテーション拡張機能</translation>
+        <source>LaTIM-SNAP Deep Learning Segmentation Extensions</source>
+        <translation>LaTIM-SNAP ディープラーニングセグメンテーション拡張機能</translation>
     </message>
     <message>
         <location filename="../Windows/DeepLearningServerPanel.ui" line="60"/>
@@ -1148,12 +1148,12 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/DeepLearningServerPanel.ui" line="104"/>
         <location filename="../../../../xc64dbg/ui_DeepLearningServerPanel.h" line="158"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The ITK-SNAP deep learning extension allows you to take advantage of powerful AI-based interactive segmentation tools provided by &lt;a href=&quot;https://github.com/MIC-DKFZ/nnInteractive&quot;&gt;nnInteractive&lt;/a&gt; directly from ITK-SNAP. &lt;/p&gt;
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The LaTIM-SNAP deep learning extension allows you to take advantage of powerful AI-based interactive segmentation tools provided by &lt;a href=&quot;https://github.com/MIC-DKFZ/nnInteractive&quot;&gt;nnInteractive&lt;/a&gt; directly from LaTIM-SNAP. &lt;/p&gt;
 &lt;p&gt;
 Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot;&gt;online documentation &lt;/a&gt; to set up the deep learning extension.
 &lt;/p&gt;
 &lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;ITK-SNAPのディープラーニング拡張機能により、強力なAIベースのインタラクティブセグメンテーションツールを利用できます。 &lt;a href=&quot;https://github.com/MIC-DKFZ/nnInteractive&quot;&gt;nnInteractive&lt;/a&gt; ITK-SNAPから直接利用可能です。 &lt;/p&gt;&lt;p&gt;
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;LaTIM-SNAPのディープラーニング拡張機能により、強力なAIベースのインタラクティブセグメンテーションツールを利用できます。 &lt;a href=&quot;https://github.com/MIC-DKFZ/nnInteractive&quot;&gt;nnInteractive&lt;/a&gt; LaTIM-SNAPから直接利用可能です。 &lt;/p&gt;&lt;p&gt;
 以下に従ってください &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot;&gt;オンラインドキュメント &lt;/a&gt; ディープラーニング拡張機能の設定を行います。
 &lt;/p&gt;&lt;/html&gt;</translation>
     </message>
@@ -1332,8 +1332,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DSS/DistributedSegmentationDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_DistributedSegmentationDialog.h" line="568"/>
-        <source>ITK-SNAP Distributed Segmentation Service</source>
-        <translation>ITK-SNAP 分散セグメンテーションサービス</translation>
+        <source>LaTIM-SNAP Distributed Segmentation Service</source>
+        <translation>LaTIM-SNAP 分散セグメンテーションサービス</translation>
     </message>
     <message>
         <location filename="../Windows/DSS/DistributedSegmentationDialog.ui" line="24"/>
@@ -1362,8 +1362,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DSS/DistributedSegmentationDialog.ui" line="99"/>
         <location filename="../../../../xc64dbg/ui_DistributedSegmentationDialog.h" line="574"/>
-        <source>ITK-SNAP Distributed Segmentation Services (DSS)</source>
-        <translation>ITK-SNAP 分散セグメンテーションサービス（DSS）</translation>
+        <source>LaTIM-SNAP Distributed Segmentation Services (DSS)</source>
+        <translation>LaTIM-SNAP 分散セグメンテーションサービス（DSS）</translation>
     </message>
     <message>
         <location filename="../Windows/DSS/DistributedSegmentationDialog.ui" line="128"/>
@@ -1665,14 +1665,14 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DSS/DownloadTicketDialog.ui" line="41"/>
         <location filename="../../../../xc64dbg/ui_DownloadTicketDialog.h" line="88"/>
-        <source>Open workspace in the current ITK-SNAP window</source>
-        <translation>現在のITK-SNAPウィンドウでワークスペースを開く</translation>
+        <source>Open workspace in the current LaTIM-SNAP window</source>
+        <translation>現在のLaTIM-SNAPウィンドウでワークスペースを開く</translation>
     </message>
     <message>
         <location filename="../Windows/DSS/DownloadTicketDialog.ui" line="46"/>
         <location filename="../../../../xc64dbg/ui_DownloadTicketDialog.h" line="89"/>
-        <source>Open workspace in a new ITK-SNAP window </source>
-        <translation>新しいITK-SNAPウィンドウでワークスペースを開く </translation>
+        <source>Open workspace in a new LaTIM-SNAP window </source>
+        <translation>新しいLaTIM-SNAPウィンドウでワークスペースを開く </translation>
     </message>
     <message>
         <location filename="../Windows/DSS/DownloadTicketDialog.ui" line="51"/>
@@ -1686,8 +1686,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="189"/>
-        <source>Open Document - ITK-SNAP</source>
-        <translation>ドキュメントを開く - ITK-SNAP</translation>
+        <source>Open Document - LaTIM-SNAP</source>
+        <translation>ドキュメントを開く - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="35"/>
@@ -1698,8 +1698,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="52"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="191"/>
-        <source>What should ITK-SNAP do with this image?</source>
-        <translation>この画像に対してITK-SNAPはどのような操作を行いますか？</translation>
+        <source>What should LaTIM-SNAP do with this image?</source>
+        <translation>この画像に対してLaTIM-SNAPはどのような操作を行いますか？</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="75"/>
@@ -1710,8 +1710,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="93"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="194"/>
-        <source>This will load the dropped image alongside the images currently open in this ITK-SNAP window </source>
-        <translation>これにより、このITK-SNAPウィンドウで現在開いている画像と一緒にドロップした画像が読み込まれます </translation>
+        <source>This will load the dropped image alongside the images currently open in this LaTIM-SNAP window </source>
+        <translation>これにより、このLaTIM-SNAPウィンドウで現在開いている画像と一緒にドロップした画像が読み込まれます </translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="96"/>
@@ -1738,8 +1738,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="137"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="202"/>
-        <source>This will close all images currently open in this ITK-SNAP window and load the new image as the main image.</source>
-        <translation>このITK-SNAPウィンドウで現在開いているすべての画像を閉じて、新しい画像をメイン画像として読み込みます。</translation>
+        <source>This will close all images currently open in this LaTIM-SNAP window and load the new image as the main image.</source>
+        <translation>このLaTIM-SNAPウィンドウで現在開いているすべての画像を閉じて、新しい画像をメイン画像として読み込みます。</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="140"/>
@@ -1768,14 +1768,14 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="202"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="211"/>
-        <source>Open it in another ITK-SNAP window</source>
-        <translation>別のITK-SNAPウィンドウで開く</translation>
+        <source>Open it in another LaTIM-SNAP window</source>
+        <translation>別のLaTIM-SNAPウィンドウで開く</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="220"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="213"/>
-        <source>This will open a new ITK-SNAP window and open the dropped image as the main image</source>
-        <translation>新しいITK-SNAPウィンドウを開き、ドロップした画像をメイン画像として表示します</translation>
+        <source>This will open a new LaTIM-SNAP window and open the dropped image as the main image</source>
+        <translation>新しいLaTIM-SNAPウィンドウを開き、ドロップした画像をメイン画像として表示します</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="223"/>
@@ -1786,8 +1786,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="242"/>
         <location filename="../../../../xc64dbg/ui_DropActionDialog.h" line="217"/>
-        <source>Send to another running ITK-SNAP window</source>
-        <translation>他の起動中のITK-SNAPウィンドウに送る</translation>
+        <source>Send to another running LaTIM-SNAP window</source>
+        <translation>他の起動中のLaTIM-SNAPウィンドウに送る</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.ui" line="245"/>
@@ -1813,8 +1813,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.cxx" line="349"/>
-        <source>Failed to launch new ITK-SNAP instance</source>
-        <translation>新しいITK-SNAPインスタンスの起動に失敗しました</translation>
+        <source>Failed to launch new LaTIM-SNAP instance</source>
+        <translation>新しいLaTIM-SNAPインスタンスの起動に失敗しました</translation>
     </message>
     <message>
         <location filename="../Windows/DropActionDialog.cxx" line="314"/>
@@ -1956,8 +1956,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Components/GeneralLayerInspector.ui" line="165"/>
         <location filename="../../../../xc64dbg/ui_GeneralLayerInspector.h" line="665"/>
-        <source>One or more textual tags can be assigned to an image layer. Tags are not used directly by ITK-SNAP but may be used to inform other software of the meaning of different layers. Type in words separated by commas to create tags. </source>
-        <translation>画像レイヤーに1つ以上のテキストタグを割り当てられます。タグはITK-SNAPで直接使用されませんが、他のソフトウェアに各レイヤーの意味を伝えるために使われることがあります。カンマで区切って単語を入力してください。 </translation>
+        <source>One or more textual tags can be assigned to an image layer. Tags are not used directly by LaTIM-SNAP but may be used to inform other software of the meaning of different layers. Type in words separated by commas to create tags. </source>
+        <translation>画像レイヤーに1つ以上のテキストタグを割り当てられます。タグはLaTIM-SNAPで直接使用されませんが、他のソフトウェアに各レイヤーの意味を伝えるために使われることがあります。カンマで区切って単語を入力してください。 </translation>
     </message>
     <message>
         <location filename="../Components/GeneralLayerInspector.ui" line="183"/>
@@ -2076,8 +2076,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Components/GeneralLayerInspector.ui" line="562"/>
         <location filename="../../../../xc64dbg/ui_GeneralLayerInspector.h" line="701"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Multi-component images have more than one value for each voxel. These values may represent measurements taken at different time points, different chromatic components, etc. ITK-SNAP offers multiple ways to visualize this multi-dimensional information. You can choose to visualize just one component, or a summary function of the components, such as magnitude, average, or maximum. In the special case of three-component images, the components can be rendered as red, green and blue channels (RGB).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;マルチコンポーネント画像は各ボクセルに複数の値を持ちます。これらは異なる時間点の測定値や異なる色成分などを示します。ITK-SNAPはこの多次元情報を表示するさまざまな方法を提供し、1つの成分のみや大きさ、平均、最大などの集約関数を選択できます。3成分の場合はRGBとして表示可能です。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Multi-component images have more than one value for each voxel. These values may represent measurements taken at different time points, different chromatic components, etc. LaTIM-SNAP offers multiple ways to visualize this multi-dimensional information. You can choose to visualize just one component, or a summary function of the components, such as magnitude, average, or maximum. In the special case of three-component images, the components can be rendered as red, green and blue channels (RGB).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;マルチコンポーネント画像は各ボクセルに複数の値を持ちます。これらは異なる時間点の測定値や異なる色成分などを示します。LaTIM-SNAPはこの多次元情報を表示するさまざまな方法を提供し、1つの成分のみや大きさ、平均、最大などの集約関数を選択できます。3成分の場合はRGBとして表示可能です。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Components/GeneralLayerInspector.ui" line="602"/>
@@ -2190,13 +2190,13 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <name>ImageIOWizard</name>
     <message>
         <location filename="../Windows/ImageIOWizard.cxx" line="873"/>
-        <source>Open Image - ITK-SNAP</source>
-        <translation>画像を開く - ITK-SNAP</translation>
+        <source>Open Image - LaTIM-SNAP</source>
+        <translation>画像を開く - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/ImageIOWizard.cxx" line="875"/>
-        <source>Save Image - ITK-SNAP</source>
-        <translation>画像を保存 - ITK-SNAP</translation>
+        <source>Save Image - LaTIM-SNAP</source>
+        <translation>画像を保存 - LaTIM-SNAP</translation>
     </message>
 </context>
 <context>
@@ -2369,8 +2369,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/InterpolateLabelsDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_InterpolateLabelsDialog.h" line="315"/>
-        <source>Interpolate Labels - ITK-SNAP</source>
-        <translation>ラベルの補間 - ITK-SNAP</translation>
+        <source>Interpolate Labels - LaTIM-SNAP</source>
+        <translation>ラベルの補間 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/InterpolateLabelsDialog.ui" line="28"/>
@@ -2578,8 +2578,8 @@ Please follow &lt;a href=&quot;https://itksnap-dls.readthedocs.io/en/latest&quot
     <message>
         <location filename="../Windows/LabelEditorDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_LabelEditorDialog.h" line="483"/>
-        <source>Segmentation Label Editor - ITK-SNAP</source>
-        <translation>セグメンテーションラベルエディタ - ITK-SNAP</translation>
+        <source>Segmentation Label Editor - LaTIM-SNAP</source>
+        <translation>セグメンテーションラベルエディタ - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/LabelEditorDialog.ui" line="90"/>
@@ -3003,8 +3003,8 @@ p, li { white-space: pre-wrap; }
         <location filename="../Windows/LayerInspectorDialog.ui" line="14"/>
         <location filename="../Windows/LayerInspectorDialog.cxx" line="416"/>
         <location filename="../../../../xc64dbg/ui_LayerInspectorDialog.h" line="187"/>
-        <source>ITK-SNAP Layer Inspector</source>
-        <translation>ITK-SNAP レイヤーインスペクター</translation>
+        <source>LaTIM-SNAP Layer Inspector</source>
+        <translation>LaTIM-SNAP レイヤーインスペクター</translation>
     </message>
     <message>
         <location filename="../Windows/LayerInspectorDialog.ui" line="164"/>
@@ -3105,8 +3105,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../Windows/LayerInspectorDialog.cxx" line="412"/>
-        <source>%1 - ITK-SNAP Layer Inspector</source>
-        <translation>%1 - ITK-SNAP レイヤーインスペクター</translation>
+        <source>%1 - LaTIM-SNAP Layer Inspector</source>
+        <translation>%1 - LaTIM-SNAP レイヤーインスペクター</translation>
     </message>
 </context>
 <context>
@@ -3405,8 +3405,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/LayoutReminderDialog.ui" line="50"/>
         <location filename="../../../../xc64dbg/ui_LayoutReminderDialog.h" line="79"/>
-        <source>On the Axial and Coronal views, ITK-SNAP is currently following neurological convention: patient&apos;s left side is shown on the right side of the screen. This might not be ideal for non-brain images.</source>
-        <translation>軸方向（Axial）および冠状断（Coronal）表示では、ITK-SNAPは現在神経学的表示規則に従っています：患者の左側が画面の右側に表示されます。脳以外の画像には最適でない場合があります。</translation>
+        <source>On the Axial and Coronal views, LaTIM-SNAP is currently following neurological convention: patient&apos;s left side is shown on the right side of the screen. This might not be ideal for non-brain images.</source>
+        <translation>軸方向（Axial）および冠状断（Coronal）表示では、LaTIM-SNAPは現在神経学的表示規則に従っています：患者の左側が画面の右側に表示されます。脳以外の画像には最適でない場合があります。</translation>
     </message>
     <message>
         <location filename="../Windows/LayoutReminderDialog.ui" line="69"/>
@@ -3462,8 +3462,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../Windows/LayoutReminderDialog.cxx" line="47"/>
-        <source>&lt;html&gt;On the Axial and Coronal views,&amp;nbsp;ITK-SNAP is currently following &lt;b&gt;%1 convention&lt;/b&gt;:&amp;nbsp;the patient’s left side is shown on the %2 of the screen.&amp;nbsp;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;軸位および冠状断面表示では、現在ITK-SNAPは以下に従っています &lt;b&gt;%1 慣例&lt;/b&gt;：患者の左側が画面の%2に表示されています。&#xa0;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;On the Axial and Coronal views,&amp;nbsp;LaTIM-SNAP is currently following &lt;b&gt;%1 convention&lt;/b&gt;:&amp;nbsp;the patient’s left side is shown on the %2 of the screen.&amp;nbsp;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;軸位および冠状断面表示では、現在LaTIM-SNAPは以下に従っています &lt;b&gt;%1 慣例&lt;/b&gt;：患者の左側が画面の%2に表示されています。&#xa0;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/LayoutReminderDialog.cxx" line="53"/>
@@ -3515,8 +3515,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../Windows/LoadTransformationDialog.cxx" line="39"/>
-        <source>Open Transform - ITK-SNAP</source>
-        <translation>変換を開く - ITK-SNAP</translation>
+        <source>Open Transform - LaTIM-SNAP</source>
+        <translation>変換を開く - LaTIM-SNAP</translation>
     </message>
 </context>
 <context>
@@ -3611,14 +3611,14 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/MainControlPanel.ui" line="568"/>
         <location filename="../../../../xc64dbg/ui_MainControlPanel.h" line="609"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Display Layout Inspector&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Control which slice views are shown in the main ITK-SNAP window and how multiple image layers are rendered. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;表示レイアウトインスペクター&lt;/span&gt;&lt;/p&gt;&lt;p&gt;メインITK-SNAPウィンドウに表示するスライスビューと複数の画像レイヤーの表示方法を制御します。 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Display Layout Inspector&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Control which slice views are shown in the main LaTIM-SNAP window and how multiple image layers are rendered. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;表示レイアウトインスペクター&lt;/span&gt;&lt;/p&gt;&lt;p&gt;メインLaTIM-SNAPウィンドウに表示するスライスビューと複数の画像レイヤーの表示方法を制御します。 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/MainControlPanel.ui" line="597"/>
         <location filename="../../../../xc64dbg/ui_MainControlPanel.h" line="613"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Synchronization Inspector&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Adjust synchronization of cursor, zoom and pan across multiple ITK-SNAP sessions running on one computer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;同期インスペクター&lt;/span&gt;&lt;/p&gt;&lt;p&gt;1台のコンピュータ上で動作する複数のITK-SNAPセッション間でカーソル、ズーム、パンの同期を調整します。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Synchronization Inspector&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Adjust synchronization of cursor, zoom and pan across multiple LaTIM-SNAP sessions running on one computer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;同期インスペクター&lt;/span&gt;&lt;/p&gt;&lt;p&gt;1台のコンピュータ上で動作する複数のLaTIM-SNAPセッション間でカーソル、ズーム、パンの同期を調整します。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/MainControlPanel.ui" line="626"/>
@@ -3709,8 +3709,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="229"/>
         <location filename="../../../../xc64dbg/ui_MainImageWindow.h" line="1604"/>
-        <source>Getting started with ITK-SNAP Version 4</source>
-        <translation>ITK-SNAP バージョン4の使い始め</translation>
+        <source>Getting started with LaTIM-SNAP Version 4</source>
+        <translation>LaTIM-SNAP バージョン4の使い始め</translation>
     </message>
     <message>
         <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
@@ -3724,13 +3724,13 @@ li.checked::marker { content: &quot;\2612&quot;; }
 &lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;&quot;&gt;
 &lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:12px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Browse &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Documentation.SNAP4&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;online documentation and tutorials&lt;/span&gt;&lt;/a&gt; &lt;/li&gt;
 &lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Download &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Downloads.Data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;sample datasets&lt;/span&gt;&lt;/a&gt; &lt;/li&gt;
-&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Connect to the &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;ITK-SNAP community&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</source>
+&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Connect to the &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;LaTIM-SNAP community&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="vanished">&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot;&gt;&lt;/meta&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;/meta&gt;&lt;style type=&quot;text/css&quot;&gt;
 p, li { white-space: pre-wrap; }
 hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: &quot;\2610&quot;; }
 li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;.AppleSystemUIFont&apos;; font-size:13px; font-weight:400; font-style:normal;&quot;&gt;&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:12px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-size:14px;&quot;&gt;&lt;br&gt;&lt;/br&gt;&lt;/p&gt;&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;&quot;&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:12px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;参照 &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Documentation.SNAP4&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;オンラインドキュメントとチュートリアル&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;ダウンロード &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Downloads.Data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;サンプルデータセット&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;接続先： &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;ITK-SNAP コミュニティ&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;.AppleSystemUIFont&apos;; font-size:13px; font-weight:400; font-style:normal;&quot;&gt;&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:12px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-size:14px;&quot;&gt;&lt;br&gt;&lt;/br&gt;&lt;/p&gt;&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;&quot;&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:12px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;参照 &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Documentation.SNAP4&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;オンラインドキュメントとチュートリアル&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;ダウンロード &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Downloads.Data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;サンプルデータセット&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;接続先： &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;LaTIM-SNAP コミュニティ&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="272"/>
@@ -3753,14 +3753,14 @@ li.checked::marker { content: &quot;\2612&quot;; }
 &lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/dss_ashs_test/ashs_test.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;High-resolution hippocampus MRI with segmentation&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;
 &lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/govalve_root/govalve_root.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;4D aortic valve ultrasound with segmentation (98 MB)&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/li&gt;
 &lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Download these and other &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Downloads.Data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;sample datasets&lt;/span&gt;&lt;/a&gt; &lt;/li&gt;
-&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Connect with the &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;ITK-SNAP community&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</source>
+&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Connect with the &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;LaTIM-SNAP community&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot;&gt;&lt;/meta&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;/meta&gt;&lt;style type=&quot;text/css&quot;&gt;
 p, li { white-space: pre-wrap; }
 hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: &quot;\2610&quot;; }
 li.checked::marker { content: &quot;\2612&quot;; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;.AppleSystemUIFont&apos;; font-size:13px; font-weight:400; font-style:normal;&quot;&gt;&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:12px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-size:14px;&quot;&gt;&lt;br&gt;&lt;/br&gt;&lt;/p&gt;&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;&quot;&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:12px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;閲覧する &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Documentation.SNAP4&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;オンラインドキュメントとチュートリアル&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;ウェブ上のサンプルデータセットを開く（参照： &lt;a href=&quot;https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;ライセンス&lt;/span&gt;&lt;/a&gt;）:
-&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 2;&quot;&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/mri_tutorial/mri_tutorial.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;脳MRIとそのセグメンテーション（切り抜き）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/brain_diffusion_mri/diffusion.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;脳拡散MRI（FA、トレース、方向カラーマップ付き）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/brain_tumor_mri/BRATS_HG0015.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;多モーダル脳腫瘍MRIとセグメンテーション（BRATS 2012）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/dss_ashs_test/ashs_test.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;高解像度海馬MRIとセグメンテーション&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/govalve_root/govalve_root.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;4D大動脈弁超音波画像とセグメンテーション（98 MB）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;これらおよびその他のデータセットをダウンロード &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Downloads.Data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;サンプルデータセット&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;つながる &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;ITK-SNAPコミュニティ&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 2;&quot;&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/mri_tutorial/mri_tutorial.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;脳MRIとそのセグメンテーション（切り抜き）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/brain_diffusion_mri/diffusion.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;脳拡散MRI（FA、トレース、方向カラーマップ付き）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/brain_tumor_mri/BRATS_HG0015.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;多モーダル脳腫瘍MRIとセグメンテーション（BRATS 2012）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/dss_ashs_test/ashs_test.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;高解像度海馬MRIとセグメンテーション&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;itksnap-https://huggingface.co/datasets/upennpatchlab/itksnap_sample_data/resolve/main/govalve_root/govalve_root.itksnap&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;4D大動脈弁超音波画像とセグメンテーション（98 MB）&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:10px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;これらおよびその他のデータセットをダウンロード &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=Downloads.Data&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;サンプルデータセット&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li style=&quot; font-size:14px;&quot; style=&quot; margin-top:10px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;つながる &lt;a href=&quot;http://www.itksnap.org/pmwiki/pmwiki.php?n=MailingLists.MailingLists&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#094fd1;&quot;&gt;LaTIM-SNAPコミュニティ&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="307"/>
@@ -4696,8 +4696,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="1346"/>
         <location filename="../../../../xc64dbg/ui_MainImageWindow.h" line="1379"/>
-        <source>About ITK-SNAP</source>
-        <translation>ITK-SNAPについて</translation>
+        <source>About LaTIM-SNAP</source>
+        <translation>LaTIM-SNAPについて</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="1354"/>
@@ -4933,8 +4933,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="1575"/>
         <location filename="../../../../xc64dbg/ui_MainImageWindow.h" line="1466"/>
-        <source>New ITK-SNAP Window</source>
-        <translation>新しい ITK-SNAP ウィンドウ</translation>
+        <source>New LaTIM-SNAP Window</source>
+        <translation>新しい LaTIM-SNAP ウィンドウ</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="1580"/>
@@ -4945,8 +4945,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="1583"/>
         <location filename="../../../../xc64dbg/ui_MainImageWindow.h" line="1469"/>
-        <source>Co-register an image with the main image currently loaded into ITK-SNAP</source>
-        <translation>現在ITK-SNAPに読み込まれているメイン画像と画像をコレジスターする</translation>
+        <source>Co-register an image with the main image currently loaded into LaTIM-SNAP</source>
+        <translation>現在LaTIM-SNAPに読み込まれているメイン画像と画像をコレジスターする</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.ui" line="1620"/>
@@ -5340,8 +5340,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="244"/>
-        <source>ITK-SNAP Toolbox</source>
-        <translation>ITK-SNAP ツールボックス</translation>
+        <source>LaTIM-SNAP Toolbox</source>
+        <translation>LaTIM-SNAP ツールボックス</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="256"/>
@@ -5353,8 +5353,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <location filename="../Windows/MainImageWindow.cxx" line="342"/>
         <location filename="../Windows/MainImageWindow.cxx" line="1158"/>
         <location filename="../Windows/MainImageWindow.cxx" line="2656"/>
-        <source>ITK-SNAP</source>
-        <translation>ITK-SNAP</translation>
+        <source>LaTIM-SNAP</source>
+        <translation>LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="388"/>
@@ -5533,18 +5533,18 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="1146"/>
-        <source>%1 - ITK-SNAP</source>
-        <translation>%1 - ITK-SNAP</translation>
+        <source>%1 - LaTIM-SNAP</source>
+        <translation>%1 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="1150"/>
-        <source>%1 - %2 - ITK-SNAP</source>
-        <translation>%1 - %2 - ITK-SNAP</translation>
+        <source>%1 - %2 - LaTIM-SNAP</source>
+        <translation>%1 - %2 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="1154"/>
-        <source>%1 - New Segmentation - ITK-SNAP</source>
-        <translation>%1 - 新規セグメンテーション - ITK-SNAP</translation>
+        <source>%1 - New Segmentation - LaTIM-SNAP</source>
+        <translation>%1 - 新規セグメンテーション - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="1168"/>
@@ -5649,13 +5649,13 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="1787"/>
-        <source>Failed to open workspace in new ITK-SNAP window</source>
-        <translation>新しい ITK-SNAP ウィンドウでワークスペースを開くのに失敗しました</translation>
+        <source>Failed to open workspace in new LaTIM-SNAP window</source>
+        <translation>新しい LaTIM-SNAP ウィンドウでワークスペースを開くのに失敗しました</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2101"/>
-        <source>Open Label Descriptions - ITK-SNAP</source>
-        <translation>ラベル記述を開く - ITK-SNAP</translation>
+        <source>Open Label Descriptions - LaTIM-SNAP</source>
+        <translation>ラベル記述を開く - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2102"/>
@@ -5665,8 +5665,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2115"/>
-        <source>Save Label Descriptions - ITK-SNAP</source>
-        <translation>ラベル記述を保存 - ITK-SNAP</translation>
+        <source>Save Label Descriptions - LaTIM-SNAP</source>
+        <translation>ラベル記述を保存 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2130"/>
@@ -5690,13 +5690,13 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2308"/>
-        <source>ITK-SNAP Workspace Files (*.itksnap)</source>
-        <translation>ITK-SNAP ワークスペースファイル (*.itksnap)</translation>
+        <source>LaTIM-SNAP Workspace Files (*.itksnap)</source>
+        <translation>LaTIM-SNAP ワークスペースファイル (*.itksnap)</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2378"/>
-        <source>Save Slice - ITK-SNAP</source>
-        <translation>スライスを保存 - ITK-SNAP</translation>
+        <source>Save Slice - LaTIM-SNAP</source>
+        <translation>スライスを保存 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2379"/>
@@ -5720,8 +5720,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2487"/>
-        <source>A newer ITK-SNAP version (%1) is available.</source>
-        <translation>新しいITK-SNAPバージョン（%1）が利用可能です。</translation>
+        <source>A newer LaTIM-SNAP version (%1) is available.</source>
+        <translation>新しいLaTIM-SNAPバージョン（%1）が利用可能です。</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2488"/>
@@ -5731,18 +5731,18 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2489"/>
         <location filename="../Windows/MainImageWindow.cxx" line="2499"/>
-        <source>ITK-SNAP Update Check</source>
-        <translation>ITK-SNAP アップデート確認</translation>
+        <source>LaTIM-SNAP Update Check</source>
+        <translation>LaTIM-SNAP アップデート確認</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2500"/>
-        <source>Your version of ITK-SNAP is up to date!</source>
-        <translation>お使いのITK-SNAPは最新です！</translation>
+        <source>Your version of LaTIM-SNAP is up to date!</source>
+        <translation>お使いのLaTIM-SNAPは最新です！</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2506"/>
-        <source>ITK-SNAP Update Check Failed</source>
-        <translation>ITK-SNAP アップデート確認失敗</translation>
+        <source>LaTIM-SNAP Update Check Failed</source>
+        <translation>LaTIM-SNAP アップデート確認失敗</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2507"/>
@@ -5756,9 +5756,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2523"/>
-        <source>ITK-SNAP can check for software updates automatically.
+        <source>LaTIM-SNAP can check for software updates automatically.
 Do you want to enable this feature?</source>
-        <translation>ITK-SNAPはソフトウェアアップデートを自動で確認できます。
+        <translation>LaTIM-SNAPはソフトウェアアップデートを自動で確認できます。
 この機能を有効にしますか？</translation>
     </message>
     <message>
@@ -5778,18 +5778,18 @@ Do you want to enable this feature?</source>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2852"/>
-        <source>&lt;p&gt;ITK-SNAP is packaged with several useful command-line programs. Visit &lt;a href=&apos;http://itksnap.org/cmdl&apos;&gt;http://itksnap.org/cmdl&lt;/a&gt; for a listing of these tools. &lt;/p&gt;&lt;p&gt;To create links to these programs in &lt;b&gt;/usr/local/bin&lt;/b&gt;, execute the following command in the Terminal App:&lt;/p&gt;&lt;code&gt; sudo %1 &lt;/code&gt;&lt;p&gt;To create links in another directory &apos;my_directory&apos;, execute &lt;/p&gt;&lt;code&gt; sudo %1 my_directory &lt;/code&gt;&lt;p&gt;To enable the tools for a single session, enter this command into the Terminal window:&lt;/p&gt;&lt;code&gt; export PATH=%2:$PATH &lt;/code&gt;</source>
-        <translation>&lt;p&gt;ITK-SNAPには便利なコマンドラインプログラムがいくつか同梱されています。こちらをご覧ください &lt;a href=&quot;http://itksnap.org/cmdl&quot;&gt;http://itksnap.org/cmdl&lt;/a&gt; これらのツールの一覧はこちらです。 &lt;/p&gt;&lt;p&gt;これらのプログラムへのリンクを次の場所に作成するには &lt;b&gt;/usr/local/bin&lt;/b&gt;、ターミナルアプリで次のコマンドを実行してください:&lt;/p&gt;&lt;code&gt; sudo %1 &lt;/code&gt;&lt;p&gt;別のディレクトリ &apos;my_directory&apos; にリンクを作成するには、次を実行します &lt;/p&gt;&lt;code&gt; sudo %1 my_directory &lt;/code&gt;&lt;p&gt;これらのツールを一時的に有効にするには、ターミナルで次のコマンドを入力してください:&lt;/p&gt;&lt;code&gt; export PATH=%2:$PATH &lt;/code&gt;</translation>
+        <source>&lt;p&gt;LaTIM-SNAP is packaged with several useful command-line programs. Visit &lt;a href=&apos;http://itksnap.org/cmdl&apos;&gt;http://itksnap.org/cmdl&lt;/a&gt; for a listing of these tools. &lt;/p&gt;&lt;p&gt;To create links to these programs in &lt;b&gt;/usr/local/bin&lt;/b&gt;, execute the following command in the Terminal App:&lt;/p&gt;&lt;code&gt; sudo %1 &lt;/code&gt;&lt;p&gt;To create links in another directory &apos;my_directory&apos;, execute &lt;/p&gt;&lt;code&gt; sudo %1 my_directory &lt;/code&gt;&lt;p&gt;To enable the tools for a single session, enter this command into the Terminal window:&lt;/p&gt;&lt;code&gt; export PATH=%2:$PATH &lt;/code&gt;</source>
+        <translation>&lt;p&gt;LaTIM-SNAPには便利なコマンドラインプログラムがいくつか同梱されています。こちらをご覧ください &lt;a href=&quot;http://itksnap.org/cmdl&quot;&gt;http://itksnap.org/cmdl&lt;/a&gt; これらのツールの一覧はこちらです。 &lt;/p&gt;&lt;p&gt;これらのプログラムへのリンクを次の場所に作成するには &lt;b&gt;/usr/local/bin&lt;/b&gt;、ターミナルアプリで次のコマンドを実行してください:&lt;/p&gt;&lt;code&gt; sudo %1 &lt;/code&gt;&lt;p&gt;別のディレクトリ &apos;my_directory&apos; にリンクを作成するには、次を実行します &lt;/p&gt;&lt;code&gt; sudo %1 my_directory &lt;/code&gt;&lt;p&gt;これらのツールを一時的に有効にするには、ターミナルで次のコマンドを入力してください:&lt;/p&gt;&lt;code&gt; export PATH=%2:$PATH &lt;/code&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2867"/>
-        <source>How to Install ITK-SNAP Command Line Tools</source>
-        <translation>ITK-SNAP コマンドラインツールのインストール方法</translation>
+        <source>How to Install LaTIM-SNAP Command Line Tools</source>
+        <translation>LaTIM-SNAP コマンドラインツールのインストール方法</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2869"/>
-        <source>Install Command Line Tools -- ITK-SNAP</source>
-        <translation>コマンドラインツールのインストール -- ITK-SNAP</translation>
+        <source>Install Command Line Tools -- LaTIM-SNAP</source>
+        <translation>コマンドラインツールのインストール -- LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/MainImageWindow.cxx" line="2953"/>
@@ -6402,8 +6402,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_PreferencesDialog.h" line="1423"/>
-        <source>Preferences - ITK-SNAP</source>
-        <translation>設定 - ITK-SNAP</translation>
+        <source>Preferences - LaTIM-SNAP</source>
+        <translation>設定 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="24"/>
@@ -6429,20 +6429,20 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="79"/>
         <location filename="../../../../xc64dbg/ui_PreferencesDialog.h" line="1427"/>
-        <source>Language of the user interface. Takes effect the next time ITK-SNAP starts.</source>
-        <translation>ユーザーインターフェースの言語。次回ITK-SNAP起動時に反映されます。</translation>
+        <source>Language of the user interface. Takes effect the next time LaTIM-SNAP starts.</source>
+        <translation>ユーザーインターフェースの言語。次回LaTIM-SNAP起動時に反映されます。</translation>
     </message>
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="86"/>
         <location filename="../../../../xc64dbg/ui_PreferencesDialog.h" line="1429"/>
-        <source>Restart ITK-SNAP to use the new language</source>
-        <translation>新しい言語を使用するにはITK-SNAPを再起動してください</translation>
+        <source>Restart LaTIM-SNAP to use the new language</source>
+        <translation>新しい言語を使用するにはLaTIM-SNAPを再起動してください</translation>
     </message>
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="108"/>
         <location filename="../../../../xc64dbg/ui_PreferencesDialog.h" line="1431"/>
-        <source>When this option is checked, image contrast will be adjusted automatically based on the image histogram whenever a new image is loaded into ITK-SNAP.</source>
-        <translation>このオプションを有効にすると、新しい画像がITK-SNAPに読み込まれるたびに、画像ヒストグラムに基づいてコントラストが自動調整されます。</translation>
+        <source>When this option is checked, image contrast will be adjusted automatically based on the image histogram whenever a new image is loaded into LaTIM-SNAP.</source>
+        <translation>このオプションを有効にすると、新しい画像がLaTIM-SNAPに読み込まれるたびに、画像ヒストグラムに基づいてコントラストが自動調整されます。</translation>
     </message>
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="111"/>
@@ -6477,8 +6477,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="142"/>
         <location filename="../../../../xc64dbg/ui_PreferencesDialog.h" line="1440"/>
-        <source>Synchronize view between multiple ITK-SNAP sessions</source>
-        <translation>複数のITK-SNAPセッション間でビューを同期</translation>
+        <source>Synchronize view between multiple LaTIM-SNAP sessions</source>
+        <translation>複数のLaTIM-SNAPセッション間でビューを同期</translation>
     </message>
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="167"/>
@@ -6539,8 +6539,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="238"/>
         <location filename="../../../../xc64dbg/ui_PreferencesDialog.h" line="1449"/>
-        <source>Allow ITK-SNAP to check for updates periodically</source>
-        <translation>ITK-SNAPが定期的に更新を確認することを許可する</translation>
+        <source>Allow LaTIM-SNAP to check for updates periodically</source>
+        <translation>LaTIM-SNAPが定期的に更新を確認することを許可する</translation>
     </message>
     <message>
         <location filename="../Windows/PreferencesDialog.ui" line="282"/>
@@ -7176,8 +7176,8 @@ p, li { white-space: pre-wrap; }
     <name>QtProgressReporterDelegate</name>
     <message>
         <location filename="../Components/QtReporterDelegates.cxx" line="239"/>
-        <source>ITK-SNAP progress</source>
-        <translation>ITK-SNAP 進行状況</translation>
+        <source>LaTIM-SNAP progress</source>
+        <translation>LaTIM-SNAP 進行状況</translation>
     </message>
 </context>
 <context>
@@ -7253,8 +7253,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Components/QtWarningDialog.ui" line="20"/>
         <location filename="../../../../xc64dbg/ui_QtWarningDialog.h" line="93"/>
-        <source>ITK-SNAP - Warnings Generated</source>
-        <translation>ITK-SNAP - 警告が生成されました</translation>
+        <source>LaTIM-SNAP - Warnings Generated</source>
+        <translation>LaTIM-SNAP - 警告が生成されました</translation>
     </message>
     <message>
         <location filename="../Components/QtWarningDialog.ui" line="47"/>
@@ -7336,8 +7336,8 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../Windows/Registration/RegistrationDialog.ui" line="234"/>
         <location filename="../../../../xc64dbg/ui_RegistrationDialog.h" line="724"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When this is checked, the current segmentation in ITK-SNAP will be used as a mask  for the registration. This means that the similarity between the main image and the moving image layer will only be computed at the voxels assigned a segmentation label.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;これをチェックすると、ITK-SNAPの現在のセグメンテーションが登録時のマスクとして使用されます。つまり、メイン画像と移動画像レイヤーの類似度はセグメンテーションラベルが付与されたボクセルのみで計算されます。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When this is checked, the current segmentation in LaTIM-SNAP will be used as a mask  for the registration. This means that the similarity between the main image and the moving image layer will only be computed at the voxels assigned a segmentation label.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;これをチェックすると、LaTIM-SNAPの現在のセグメンテーションが登録時のマスクとして使用されます。つまり、メイン画像と移動画像レイヤーの類似度はセグメンテーションラベルが付与されたボクセルのみで計算されます。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Windows/Registration/RegistrationDialog.ui" line="240"/>
@@ -7589,8 +7589,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../Windows/Registration/RegistrationDialog.cxx" line="227"/>
-        <source>Save Transform - ITK-SNAP</source>
-        <translation>変換を保存 - ITK-SNAP</translation>
+        <source>Save Transform - LaTIM-SNAP</source>
+        <translation>変換を保存 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/Registration/RegistrationDialog.cxx" line="228"/>
@@ -7609,8 +7609,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../Windows/Registration/RegistrationDialog.cxx" line="281"/>
-        <source>Reslicing Options - ITK-SNAP</source>
-        <translation>リスライスオプション - ITK-SNAP</translation>
+        <source>Reslicing Options - LaTIM-SNAP</source>
+        <translation>リスライスオプション - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/Registration/RegistrationDialog.cxx" line="285"/>
@@ -7641,8 +7641,8 @@ the context menu.</source>
     <message>
         <location filename="../Windows/ReorientImageDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_ReorientImageDialog.h" line="444"/>
-        <source>Reorient Image - ITK-SNAP</source>
-        <translation>画像の方向調整 - ITK-SNAP</translation>
+        <source>Reorient Image - LaTIM-SNAP</source>
+        <translation>画像の方向調整 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/ReorientImageDialog.ui" line="48"/>
@@ -7794,8 +7794,8 @@ the context menu.</source>
     <message>
         <location filename="../Windows/ResampleDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_ResampleDialog.h" line="377"/>
-        <source>Resample ROI - ITK-SNAP</source>
-        <translation>ROIのリサンプリング - ITK-SNAP</translation>
+        <source>Resample ROI - LaTIM-SNAP</source>
+        <translation>ROIのリサンプリング - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/ResampleDialog.ui" line="20"/>
@@ -7994,8 +7994,8 @@ the context menu.</source>
     <message>
         <location filename="../Windows/SaveModifiedLayersDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_SaveModifiedLayersDialog.h" line="72"/>
-        <source>Save Changes - ITK-SNAP</source>
-        <translation>変更を保存 - ITK-SNAP</translation>
+        <source>Save Changes - LaTIM-SNAP</source>
+        <translation>変更を保存 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/SaveModifiedLayersDialog.ui" line="20"/>
@@ -8013,8 +8013,8 @@ the context menu.</source>
     </message>
     <message>
         <location filename="../Components/SegmentationAutosave.cxx" line="483"/>
-        <source>An earlier ITK-SNAP session did not close normally.</source>
-        <translation>以前のITK-SNAPセッションが正常に終了しませんでした。</translation>
+        <source>An earlier LaTIM-SNAP session did not close normally.</source>
+        <translation>以前のLaTIM-SNAPセッションが正常に終了しませんでした。</translation>
     </message>
     <message>
         <location filename="../Components/SegmentationAutosave.cxx" line="485"/>
@@ -8675,8 +8675,8 @@ the context menu.</source>
     <message>
         <location filename="../Windows/SnakeParameterDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_SnakeParameterDialog.h" line="729"/>
-        <source>Active Contour Evolution Parameters - ITK-SNAP</source>
-        <translation>アクティブ輪郭進化パラメータ - ITK-SNAP</translation>
+        <source>Active Contour Evolution Parameters - LaTIM-SNAP</source>
+        <translation>アクティブ輪郭進化パラメータ - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/SnakeParameterDialog.ui" line="41"/>
@@ -8888,8 +8888,8 @@ the context menu.</source>
     </message>
     <message>
         <location filename="../Windows/SnakeParameterDialog.cxx" line="184"/>
-        <source>Open Active Contour Evolution Parameters - ITK-SNAP</source>
-        <translation>アクティブ輪郭進化パラメータを開く - ITK-SNAP</translation>
+        <source>Open Active Contour Evolution Parameters - LaTIM-SNAP</source>
+        <translation>アクティブ輪郭進化パラメータを開く - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/SnakeParameterDialog.cxx" line="185"/>
@@ -8916,8 +8916,8 @@ the context menu.</source>
     </message>
     <message>
         <location filename="../Windows/SnakeParameterDialog.cxx" line="208"/>
-        <source>Save Active Contour Evolution Parameters - ITK-SNAP</source>
-        <translation>アクティブ輪郭進化パラメータを保存 - ITK-SNAP</translation>
+        <source>Save Active Contour Evolution Parameters - LaTIM-SNAP</source>
+        <translation>アクティブ輪郭進化パラメータを保存 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/SnakeParameterDialog.cxx" line="223"/>
@@ -9394,8 +9394,8 @@ competition</source>
     <message>
         <location filename="../Components/SnakeWizardPanel.ui" line="1501"/>
         <location filename="../../../../xc64dbg/ui_SnakeWizardPanel.h" line="1428"/>
-        <source>Use this mode to perform segmentation using a speed image  computed outside of ITK-SNAP.</source>
-        <translation>ITK-SNAP外で計算された速度画像を使ったセグメンテーションにこのモードを使用します。</translation>
+        <source>Use this mode to perform segmentation using a speed image  computed outside of LaTIM-SNAP.</source>
+        <translation>LaTIM-SNAP外で計算された速度画像を使ったセグメンテーションにこのモードを使用します。</translation>
     </message>
     <message>
         <location filename="../Components/SnakeWizardPanel.ui" line="1511"/>
@@ -9544,8 +9544,8 @@ competition</source>
     <message>
         <location filename="../Components/SnakeWizardPanel.ui" line="2353"/>
         <location filename="../../../../xc64dbg/ui_SnakeWizardPanel.h" line="1474"/>
-        <source>Accept segmentation and return to the main ITK-SNAP window</source>
-        <translation>セグメンテーションを確定し、ITK-SNAPメイン画面に戻る</translation>
+        <source>Accept segmentation and return to the main LaTIM-SNAP window</source>
+        <translation>セグメンテーションを確定し、LaTIM-SNAPメイン画面に戻る</translation>
     </message>
     <message>
         <location filename="../Components/SnakeWizardPanel.ui" line="2356"/>
@@ -9587,8 +9587,8 @@ competition</source>
     </message>
     <message>
         <location filename="../Components/SnakeWizardPanel.cxx" line="431"/>
-        <source>ITK-SNAP</source>
-        <translation>ITK-SNAP</translation>
+        <source>LaTIM-SNAP</source>
+        <translation>LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Components/SnakeWizardPanel.cxx" line="567"/>
@@ -9601,8 +9601,8 @@ competition</source>
     <message>
         <location filename="../Windows/SpeedImageDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_SpeedImageDialog.h" line="1023"/>
-        <source>Speed Image Generation - ITK-SNAP</source>
-        <translation>速度画像生成 - ITK-SNAP</translation>
+        <source>Speed Image Generation - LaTIM-SNAP</source>
+        <translation>速度画像生成 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/SpeedImageDialog.ui" line="62"/>
@@ -9934,8 +9934,8 @@ competition</source>
     <message>
         <location filename="../Windows/SplashPanel.ui" line="64"/>
         <location filename="../../../../xc64dbg/ui_SplashPanel.h" line="105"/>
-        <source>ITK-SNAP</source>
-        <translation>ITK-SNAP</translation>
+        <source>LaTIM-SNAP</source>
+        <translation>LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/SplashPanel.ui" line="91"/>
@@ -9975,8 +9975,8 @@ US National Insitutes of Health
     <message>
         <location filename="../Windows/StatisticsDialog.ui" line="14"/>
         <location filename="../../../../xc64dbg/ui_StatisticsDialog.h" line="98"/>
-        <source>Volumes and Statistics - ITK-SNAP</source>
-        <translation>ボリュームと統計 - ITK-SNAP</translation>
+        <source>Volumes and Statistics - LaTIM-SNAP</source>
+        <translation>ボリュームと統計 - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/StatisticsDialog.ui" line="45"/>
@@ -10031,8 +10031,8 @@ US National Insitutes of Health
     </message>
     <message>
         <location filename="../Windows/StatisticsDialog.cxx" line="143"/>
-        <source>Export Volumes and Statistics - ITK-SNAP</source>
-        <translation>ボリュームと統計のエクスポート - ITK-SNAP</translation>
+        <source>Export Volumes and Statistics - LaTIM-SNAP</source>
+        <translation>ボリュームと統計のエクスポート - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Windows/StatisticsDialog.cxx" line="144"/>
@@ -10066,8 +10066,8 @@ US National Insitutes of Health
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="43"/>
         <location filename="../../../../xc64dbg/ui_SynchronizationInspector.h" line="165"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Toggle synchronization&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;When enabled, this ITK-SNAP window will synchronize cursor position and other view properties with other ITK-SNAP windows open on the same machine. This is useful for yoking the cursor across two medical images.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;同期の切り替え&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/br&gt;&lt;/p&gt;&lt;p&gt;有効にすると、この ITK-SNAP ウィンドウは同じマシン上で開いている他の ITK-SNAP ウィンドウとカーソル位置や表示プロパティを同期します。これは2つの医用画像間でカーソルを連動させるのに便利です。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Toggle synchronization&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;When enabled, this LaTIM-SNAP window will synchronize cursor position and other view properties with other LaTIM-SNAP windows open on the same machine. This is useful for yoking the cursor across two medical images.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;同期の切り替え&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/br&gt;&lt;/p&gt;&lt;p&gt;有効にすると、この LaTIM-SNAP ウィンドウは同じマシン上で開いている他の LaTIM-SNAP ウィンドウとカーソル位置や表示プロパティを同期します。これは2つの医用画像間でカーソルを連動させるのに便利です。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="49"/>
@@ -10079,9 +10079,9 @@ US National Insitutes of Health
         <location filename="../Components/SynchronizationInspector.ui" line="75"/>
         <location filename="../../../../xc64dbg/ui_SynchronizationInspector.h" line="168"/>
         <source>Share state with other 
-ITK-SNAP windows</source>
+LaTIM-SNAP windows</source>
         <translation>他の
-ITK-SNAP ウィンドウと状態を共有</translation>
+LaTIM-SNAP ウィンドウと状態を共有</translation>
     </message>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="94"/>
@@ -10092,8 +10092,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="127"/>
         <location filename="../../../../xc64dbg/ui_SynchronizationInspector.h" line="172"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the position of the 3D cursor between ITK-SNAP windows&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;ITK-SNAP ウィンドウ間で3Dカーソルの位置を同期&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the position of the 3D cursor between LaTIM-SNAP windows&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;LaTIM-SNAP ウィンドウ間で3Dカーソルの位置を同期&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="130"/>
@@ -10104,8 +10104,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="137"/>
         <location filename="../../../../xc64dbg/ui_SynchronizationInspector.h" line="176"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the zoom level between ITK-SNAP windows. &lt;span style=&quot; font-style:italic;&quot;&gt;Linked zoom must be enabled in the zoom inspector.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;ITK-SNAP ウィンドウ間でズームレベルを同期します。 &lt;span style=&quot; font-style:italic;&quot;&gt;ズームインスペクタで「連動ズーム」を有効にする必要があります。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the zoom level between LaTIM-SNAP windows. &lt;span style=&quot; font-style:italic;&quot;&gt;Linked zoom must be enabled in the zoom inspector.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;LaTIM-SNAP ウィンドウ間でズームレベルを同期します。 &lt;span style=&quot; font-style:italic;&quot;&gt;ズームインスペクタで「連動ズーム」を有効にする必要があります。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="140"/>
@@ -10116,8 +10116,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="147"/>
         <location filename="../../../../xc64dbg/ui_SynchronizationInspector.h" line="180"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the panning position betweenITK-SNAP windows. &lt;span style=&quot; font-style:italic;&quot;&gt;Linked zoom must be enabled in the zoom inspector.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;ITK-SNAP ウィンドウ間でパン位置を同期します。 &lt;span style=&quot; font-style:italic;&quot;&gt;ズームインスペクタで「連動ズーム」を有効にする必要があります。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the panning position betweenLaTIM-SNAP windows. &lt;span style=&quot; font-style:italic;&quot;&gt;Linked zoom must be enabled in the zoom inspector.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;LaTIM-SNAP ウィンドウ間でパン位置を同期します。 &lt;span style=&quot; font-style:italic;&quot;&gt;ズームインスペクタで「連動ズーム」を有効にする必要があります。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="150"/>
@@ -10128,8 +10128,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="157"/>
         <location filename="../../../../xc64dbg/ui_SynchronizationInspector.h" line="184"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the 3D view camera position between ITK-SNAP windows.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;ITK-SNAP ウィンドウ間で3Dビューカメラ位置を同期します。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sync the 3D view camera position between LaTIM-SNAP windows.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;LaTIM-SNAP ウィンドウ間で3Dビューカメラ位置を同期します。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Components/SynchronizationInspector.ui" line="160"/>
@@ -10452,8 +10452,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     </message>
     <message>
         <location filename="../Components/ViewPanel3D.cxx" line="580"/>
-        <source>Load Camera Viewpoint - ITK-SNAP</source>
-        <translation>カメラ視点の読み込み - ITK-SNAP</translation>
+        <source>Load Camera Viewpoint - LaTIM-SNAP</source>
+        <translation>カメラ視点の読み込み - LaTIM-SNAP</translation>
     </message>
     <message>
         <location filename="../Components/ViewPanel3D.cxx" line="581"/>
@@ -10469,8 +10469,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     </message>
     <message>
         <location filename="../Components/ViewPanel3D.cxx" line="594"/>
-        <source>Save Camera Viewpoint - ITK-SNAP</source>
-        <translation>カメラ視点の保存 - ITK-SNAP</translation>
+        <source>Save Camera Viewpoint - LaTIM-SNAP</source>
+        <translation>カメラ視点の保存 - LaTIM-SNAP</translation>
     </message>
 </context>
 <context>
@@ -10814,8 +10814,8 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     <name>main</name>
     <message>
         <location filename="../main.cxx" line="178"/>
-        <source>ITK-SNAP crashed due to an unexpected error. Your unsaved segmentations have been saved to folder &apos;%1&apos;</source>
-        <translation>予期しないエラーによりITK-SNAPがクラッシュしました。未保存のセグメンテーションはフォルダ『%1』に保存されました</translation>
+        <source>LaTIM-SNAP crashed due to an unexpected error. Your unsaved segmentations have been saved to folder &apos;%1&apos;</source>
+        <translation>予期しないエラーによりLaTIM-SNAPがクラッシュしました。未保存のセグメンテーションはフォルダ『%1』に保存されました</translation>
     </message>
     <message>
         <location filename="../main.cxx" line="182"/>
@@ -10918,13 +10918,13 @@ ITK-SNAP ウィンドウと状態を共有</translation>
     </message>
     <message>
         <location filename="../main.cxx" line="1606"/>
-        <source>ITK-SNAP failed to start</source>
-        <translation>ITK-SNAP の起動に失敗しました</translation>
+        <source>LaTIM-SNAP failed to start</source>
+        <translation>LaTIM-SNAP の起動に失敗しました</translation>
     </message>
     <message>
         <location filename="../main.cxx" line="1606"/>
-        <source>Exception occurred during ITK-SNAP startup</source>
-        <translation>ITK-SNAP 起動中に例外が発生しました</translation>
+        <source>Exception occurred during LaTIM-SNAP startup</source>
+        <translation>LaTIM-SNAP 起動中に例外が発生しました</translation>
     </message>
 </context>
 </TS>

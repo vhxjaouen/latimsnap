@@ -1,15 +1,15 @@
 /*=========================================================================
 
-  Program:   ITK-SNAP
+  Program:   LaTIM-SNAP
   Module:    $RCSfile: SystemInterface.cxx,v $
   Language:  C++
   Date:      $Date: 2010/04/16 05:14:38 $
   Version:   $Revision: 1.23 $
   Copyright (c) 2007 Paul A. Yushkevich
   
-  This file is part of ITK-SNAP 
+  This file is part of LaTIM-SNAP 
 
-  ITK-SNAP is free software: you can redistribute it and/or modify
+  LaTIM-SNAP is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
   the Free Software Foundation, either version 3 of the License, or
   (at your option) any later version.
@@ -91,7 +91,7 @@ SystemInfoDelegate *SystemInterface::m_SystemInfoDelegate = NULL;
 std::string
 SystemInterface::GetApplicationDataDirectory()
 {
-  // Read APPDATA as UTF-16 and convert it to UTF-8, the encoding ITK-SNAP uses for all
+  // Read APPDATA as UTF-16 and convert it to UTF-8, the encoding LaTIM-SNAP uses for all
   // std::string paths. Non-ASCII characters need no special handling after that: itksys
   // (built by ITK with KWSYS_ENCODING_DEFAULT_CODEPAGE=CP_UTF8) and the CRT (after the
   // setlocale(LC_ALL, ".UTF8") call in main) both decode these strings as UTF-8.
@@ -116,7 +116,7 @@ SystemInterface::GetApplicationDataDirectory()
   WideCharToMultiByte(CP_UTF8, 0, path_w, (int)n_chars, &utf8_path[0], size_needed, NULL, NULL);
 
   // Append the full information
-  std::string strPath = utf8_path + "/itksnap.org/ITK-SNAP";
+  std::string strPath = utf8_path + "/itksnap.org/LaTIM-SNAP";
 
   itksys::SystemTools::ConvertToUnixSlashes(strPath);
 
@@ -128,7 +128,7 @@ std::string
 SystemInterface::GetApplicationDataDirectory()
 {
   // This old code seems unnecessary - Qt delegate returns the right place for Mac
-  // std::string path("~/Library/Application Support/itksnap.org/ITK-SNAP");
+  // std::string path("~/Library/Application Support/itksnap.org/LaTIM-SNAP");
   std::string path = m_SystemInfoDelegate->GetApplicationPermanentDataLocation();
   itksys::SystemTools::ConvertToUnixSlashes(path);
   return path;
@@ -142,7 +142,7 @@ std::string
 SystemInterface::GetApplicationDataDirectory()
 {
   // This old code seems unnecessary - Qt delegate returns the right place for Mac
-  // std::string path("~/Library/Application Support/itksnap.org/ITK-SNAP");
+  // std::string path("~/Library/Application Support/itksnap.org/LaTIM-SNAP");
   std::string path = m_SystemInfoDelegate->GetApplicationPermanentDataLocation();
   itksys::SystemTools::ConvertToUnixSlashes(path);
   return path;
@@ -153,7 +153,7 @@ SystemInterface::GetApplicationDataDirectory()
 std::string
 SystemInterface::GetApplicationDataDirectory()
 {
-  std::string path("~/.itksnap.org/ITK-SNAP");
+  std::string path("~/.itksnap.org/LaTIM-SNAP");
   itksys::SystemTools::ConvertToUnixSlashes(path);
   return path;
 }

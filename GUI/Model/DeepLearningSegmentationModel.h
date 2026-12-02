@@ -113,7 +113,7 @@ struct RemoteModelMetadata
 /*
 struct RemoteImageView
 {
-  // ITK-SNAP unique layer ID
+  // LaTIM-SNAP unique layer ID
   unsigned long layer_id = 0u;
 
   // Timepoint

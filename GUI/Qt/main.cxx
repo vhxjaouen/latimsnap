@@ -280,7 +280,7 @@ usage(const char *progname)
   cout << "   --test TESTID        : Execute a test. " << endl;
   cout << "   --testdir DIR        : Set the root directory for tests. " << endl;
   cout << "   --testacc factor     : Adjust the interval between test commands by factor (e.g., 0.5). " << endl;
-  cout << "   --test-ipc           : Let a test communicate with other ITK-SNAP instances (off by default). " << endl;
+  cout << "   --test-ipc           : Let a test communicate with other LaTIM-SNAP instances (off by default). " << endl;
   cout << "   --css file           : Read stylesheet from file." << endl;
   cout << "   --opengl MAJOR MINOR : Set the OpenGL major and minor version. Experimental." << endl;
   cout << "   --testgl             : Diagnose OpenGL/VTK issues." << endl;
@@ -288,12 +288,12 @@ usage(const char *progname)
   cout << "                        :   (a file open event). For testing." << endl;
   cout << "   --ssh-config FILE    : Read SSH settings (hosts, ProxyJump, keys, known_hosts) from" << endl;
   cout << "                        :   FILE instead of ~/.ssh/config. Not passed on to an already" << endl;
-  cout << "                        :   running ITK-SNAP when --url forwards to it." << endl;
+  cout << "                        :   running LaTIM-SNAP when --url forwards to it." << endl;
   cout << "   --no-cache           : Do not use the cache for remote downloads; download every" << endl;
   cout << "                        :   remote file again. Not passed on to an already running" << endl;
-  cout << "                        :   ITK-SNAP when --url forwards to it." << endl;
+  cout << "                        :   LaTIM-SNAP when --url forwards to it." << endl;
   cout << "   --url URL            : Open URL/file (from OS URL-scheme handler); forwards to a" << endl;
-  cout << "                        :   running ITK-SNAP window if one exists (images only)." << endl;
+  cout << "                        :   running LaTIM-SNAP window if one exists (images only)." << endl;
   cout << "Platform-Specific Options:" << endl;
 #if QT_VERSION < 0x050000
 #  ifdef Q_WS_X11
@@ -466,7 +466,7 @@ ReadUILanguagePreference()
 }
 
 /**
- Return the code of the ITK-SNAP translation that is loaded for a locale, e.g.,
+ Return the code of the LaTIM-SNAP translation that is loaded for a locale, e.g.,
  "de" or "zh_CN". Returns "en" if there is none, since the user interface is
  then shown in English.
 */
@@ -657,7 +657,7 @@ parse(int argc, char *argv[], CommandLineRequest &argdata)
     else if (iTrailing < argc)
     {
       // On Windows, URL scheme handlers pass the URL as a plain positional
-      // argument (e.g. ITK-SNAP.exe "itksnap-sftp://host/path").
+      // argument (e.g. LaTIM-SNAP.exe "itksnap-sftp://host/path").
       // DecodeFileOrUrl handles itksnap-* resolution, remote URL passthrough,
       // and Windows long-path decoding for local paths.
       argdata.fnMain = DecodeFileOrUrl(argv[iTrailing]);
@@ -829,7 +829,7 @@ parse(int argc, char *argv[], CommandLineRequest &argdata)
 }
 
 /**
- * Try to forward a URL/file to the first available running ITK-SNAP instance
+ * Try to forward a URL/file to the first available running LaTIM-SNAP instance
  * via shared-memory IPC.  Returns true if the URL was forwarded (caller
  * should exit); returns false if no live peer was found or the URL is a
  * workspace (in which case the caller should open a new window normally).
@@ -1345,7 +1345,7 @@ main(int argc, char *argv[])
       if (pref_language.size())
       {
         locale = QLocale(from_utf8(pref_language));
-        qDebug() << "ITK-SNAP using language from preferences:" << locale.name();
+        qDebug() << "LaTIM-SNAP using language from preferences:" << locale.name();
       }
       else
       {
@@ -1407,7 +1407,7 @@ main(int argc, char *argv[])
 
     // Pass the shared memory interface to its model. Tests run without it
     // unless they ask for it: otherwise test instances running at the same
-    // time (or the user's own ITK-SNAP windows) move each other's cursors
+    // time (or the user's own LaTIM-SNAP windows) move each other's cursors
     if (argdata.xTestId.empty() || argdata.flagTestIPC)
       gui->GetSynchronizationModel()->SetSystemInterface(&siSharedMem);
     gui->GetSynchronizationModel()->SetDebugSync(argdata.flagDebugSync);

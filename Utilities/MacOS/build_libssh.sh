@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Build OpenSSL and libssh from source for the macOS ITK-SNAP package.
+# Build OpenSSL and libssh from source for the macOS LaTIM-SNAP package.
 #
 # Usage: build_libssh.sh <install-prefix>
 #
@@ -10,7 +10,7 @@
 # bottles, so installing it builds CMake, OpenSSL and libssh from source
 # (about 40 minutes). This script builds just OpenSSL and libssh for
 # MACOSX_DEPLOYMENT_TARGET and installs them into <install-prefix>, which
-# is then passed to the ITK-SNAP build in CMAKE_PREFIX_PATH.
+# is then passed to the LaTIM-SNAP build in CMAKE_PREFIX_PATH.
 #
 # The tarballs are checked against the SHA256 sums below. When updating a
 # version, take the OpenSSL sum from the .sha256 file published next to the

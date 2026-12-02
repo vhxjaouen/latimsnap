@@ -110,7 +110,7 @@ uint64_t ReadNumber(Registry &f, const char *key)
 
 /**
  * Exclusive lock on the cache's lock file, held while the metadata is read,
- * changed and written back, so that several ITK-SNAP processes sharing the
+ * changed and written back, so that several LaTIM-SNAP processes sharing the
  * cache do not overwrite each other's changes.
  *
  * The lock is flock() on POSIX and LockFileEx() on Windows. The operating
@@ -265,7 +265,7 @@ void RemoteFileCache::SaveMetadata()
     }
 
   // Write a temp file and rename it, so that the metadata is never left
-  // half-written if ITK-SNAP crashes.
+  // half-written if LaTIM-SNAP crashes.
   std::string tmp = m_MetadataPath + ".tmp";
   try { reg.WriteToXMLFile(tmp.c_str()); }
   catch (...)

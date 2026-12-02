@@ -37,12 +37,12 @@ public:
   void UpdateWindowTitle(const std::string &title);
 
   /**
-   * Return {pid, title} for all live ITK-SNAP instances visible in the
+   * Return {pid, title} for all live LaTIM-SNAP instances visible in the
    * instance directory (including this process).
    */
   std::vector<std::pair<long, std::string>> GetRunningInstances();
 
-  /** Send a file/URL drop request to another running ITK-SNAP instance. */
+  /** Send a file/URL drop request to another running LaTIM-SNAP instance. */
   void SendDropToInstance(long pid, const std::string &filename);
 
   /** Filename/URL from the most recently received IPC drop request. */

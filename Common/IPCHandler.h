@@ -24,7 +24,7 @@ public:
   virtual size_t GetSize() = 0;
 };
 
-/** One slot in the instance directory — one entry per running ITK-SNAP window. */
+/** One slot in the instance directory — one entry per running LaTIM-SNAP window. */
 struct IPCDirectoryEntry
 {
   long pid;              // 0 = empty slot

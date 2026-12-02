@@ -25,7 +25,7 @@ class QWidget;
  * folder holds one .nii.gz per layer, a README.txt that says which image and
  * layer each file came from, and a lock file. A layer is written again only
  * when it changed since the last autosave, and its file is deleted once the
- * user saves the layer or unloads it. The folder is deleted when ITK-SNAP
+ * user saves the layer or unloads it. The folder is deleted when LaTIM-SNAP
  * exits normally. A folder whose lock is stale belongs to a session that
  * ended abnormally; ReportRecoveredSessions() renames it to Recovery_<time>
  * and tells the user.

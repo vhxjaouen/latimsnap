@@ -61,7 +61,7 @@ IPCHandler::Attach(const char *path, short version, size_t message_size)
   if (!m_SharedData)
   {
     cerr << "Error attaching to or creating shared memory: " << strerror(errno) << endl;
-    cerr << "This error may occur if a user is running two versions of ITK-SNAP" << endl;
+    cerr << "This error may occur if a user is running two versions of LaTIM-SNAP" << endl;
     cerr << "Multisession support is disabled" << endl;
     return IPC_ERROR;
   }

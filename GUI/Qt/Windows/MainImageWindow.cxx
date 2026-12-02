@@ -363,7 +363,7 @@ MainImageWindow::MainImageWindow(QWidget *parent) :
 
   // Set title
   m_TitleElider = new WindowTitleElider(this);
-  m_TitleElider->setTitle(tr("ITK-SNAP"));
+  m_TitleElider->setTitle(tr("LaTIM-SNAP"));
 
   // We accept drop events
   setAcceptDrops(true);
@@ -609,7 +609,7 @@ void MainImageWindow::Initialize(GlobalUIModel *model)
         ValueChangedEvent(), this, SLOT(onModelUpdate(EventBucket)));
 
 
-  // Listen to file/URL drop requests from other ITK-SNAP instances via IPC
+  // Listen to file/URL drop requests from other LaTIM-SNAP instances via IPC
   LatentITKEventNotifier::connect(
         model->GetSynchronizationModel(), IPCDropEvent(),
         this, SLOT(onModelUpdate(EventBucket)));
@@ -1167,19 +1167,19 @@ void MainImageWindow::UpdateWindowTitle()
   if(projfile.length())
     {
     // If a project has multiple layers, we should indicate which segmentation image is being viewed
-    m_TitleElider->setTitle(tr("%1 - ITK-SNAP"), { projfile });
+    m_TitleElider->setTitle(tr("%1 - LaTIM-SNAP"), { projfile });
     }
   else if(mainfile.length() && segfile.length())
     {
-    m_TitleElider->setTitle(tr("%1 - %2 - ITK-SNAP"), { mainfile, segfile });
+    m_TitleElider->setTitle(tr("%1 - %2 - LaTIM-SNAP"), { mainfile, segfile });
     }
   else if(mainfile.length())
     {
-    m_TitleElider->setTitle(tr("%1 - New Segmentation - ITK-SNAP"), { mainfile });
+    m_TitleElider->setTitle(tr("%1 - New Segmentation - LaTIM-SNAP"), { mainfile });
     }
   else
     {
-    m_TitleElider->setTitle(tr("ITK-SNAP"));
+    m_TitleElider->setTitle(tr("LaTIM-SNAP"));
     }
 
   // Update the IPC instance directory slot with the full title
@@ -1422,7 +1422,7 @@ MainImageWindow::LoadDroppedFile(QString file, bool dragged_to_window)
       else
       {
         // There is already something in this window and the user didn't direct the
-        // workspace to this window, so we should just open in a new ITK-SNAP
+        // workspace to this window, so we should just open in a new LaTIM-SNAP
         std::list<std::string> args;
         args.push_back("-w");
         args.push_back(filename);
@@ -2677,7 +2677,7 @@ void MainImageWindow::onWindowMenuAboutToShow()
 
   for (auto &[pid, title] : instances)
   {
-    QString label = title.empty() ? tr("ITK-SNAP") : QString::fromStdString(title);
+    QString label = title.empty() ? tr("LaTIM-SNAP") : QString::fromStdString(title);
     QAction *a = ui->menuWindow->addAction(label);
     if (pid == myPid)
     {

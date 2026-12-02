@@ -28,7 +28,7 @@ QStringList ParsePOSIXLanguageVariables(const QString &language,
                                         const QString &lang);
 
 /**
- * Choose the locale used to load ITK-SNAP's translation: the first preferred
+ * Choose the locale used to load LaTIM-SNAP's translation: the first preferred
  * language for which hasTranslation() returns true. English, the source
  * language of the user interface, is always available and is also returned
  * when no preferred language has a translation.

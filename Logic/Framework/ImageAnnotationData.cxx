@@ -170,7 +170,7 @@ void ImageAnnotationData::Reset()
 void ImageAnnotationData::SaveAnnotations(Registry &reg)
 {
   // Store the current format of the annotations. The string below is an
-// on-disk format identifier shared with upstream ITK-SNAP; keep it unchanged
+// on-disk format identifier shared with upstream LaTIM-SNAP; keep it unchanged
 // so existing .itksnap workspace files remain loadable.
   reg["Format"] << "ITK-SNAP Annotation File";
 

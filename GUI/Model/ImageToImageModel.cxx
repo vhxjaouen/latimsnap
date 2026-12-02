@@ -148,7 +148,7 @@ ImageToImageModel::EnsureSessionAndUpload(RESTClientType &cli, std::string &erro
       accum->UnregisterAllSources();
       // The accumulator (and its generic progress source) is being torn down;
       // the client must not reference it on any later request.
-      cli.ClearProgressCallback();
+      cli.RemoveProgressCallback();
       error_out = std::string("Error uploading source image to I2I server: ")
                   + cli.GetErrorString();
       return false;
@@ -159,7 +159,7 @@ ImageToImageModel::EnsureSessionAndUpload(RESTClientType &cli, std::string &erro
     accum->UnregisterAllSources();
     // The accumulator and its progress source are now destroyed - make sure
     // the client no longer points at them before it is reused below.
-    cli.ClearProgressCallback();
+    cli.RemoveProgressCallback();
     m_UploadedLayer = sel;
     }
 
@@ -398,7 +398,7 @@ ImageToImageModel::AddOverlayFromResult(const std::string &json, ImageWrapperBas
 
   auto *driver = m_ParentModel->GetDriver();
 
-  // Single-component results are wrapped as a SCALAR image so ITK-SNAP renders
+  // Single-component results are wrapped as a SCALAR image so LaTIM-SNAP renders
   // them like a normal grey CT with automatic contrast (a VectorImage overlay
   // goes through the multi-channel display policy and does not get the
   // auto-contrast treatment, which looks wrong on HU data).

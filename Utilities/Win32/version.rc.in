@@ -1,4 +1,4 @@
-// Version resource for ITK-SNAP executables. This file is configured by CMake
+// Version resource for LaTIM-SNAP executables. This file is configured by CMake
 // (see snap_add_version_resource in CMakeLists.txt) once for each executable.
 #include <winver.h>
 
@@ -19,9 +19,9 @@ BEGIN
       VALUE "FileDescription",  "@SNAP_RC_DESCRIPTION@"
       VALUE "FileVersion",      "@SNAP_VERSION_FULL@"
       VALUE "InternalName",     "@SNAP_RC_TARGET@"
-      VALUE "LegalCopyright",   "Copyright (C) 1998-@SNAP_RC_YEAR@ The ITK-SNAP Developers"
+      VALUE "LegalCopyright",   "Copyright (C) 1998-@SNAP_RC_YEAR@ The LaTIM-SNAP Developers"
       VALUE "OriginalFilename", "@SNAP_RC_TARGET@.exe"
-      VALUE "ProductName",      "ITK-SNAP"
+      VALUE "ProductName",      "LaTIM-SNAP"
       VALUE "ProductVersion",   "@SNAP_VERSION_FULL@"
     END
   END

@@ -62,12 +62,12 @@ jobs:
               DESTDIR=/workspaces/latimsnap/build/bundle cmake --install build
 
               # Bundle the vendored python I2I server (GPL, ships with the app)
-              bundle_py=build/bundle/usr/local/lib/snap-4.4.0/share/latimsnap-i2i
+              bundle_py=build/bundle/usr/local/lib/snap-4.6.0/share/latimsnap-i2i
               mkdir -p "$bundle_py"
               cp -r Python/latimsnap_i2i/. "$bundle_py/"
               # Bundle the CBCT denoising model package (self-contained)
               cp -r Submodules/cbctdenoise \
-                 build/bundle/usr/local/lib/snap-4.4.0/share/cbctdenoise
+                 build/bundle/usr/local/lib/snap-4.6.0/share/cbctdenoise
 
               # 2. Download + extract linuxdeployqt once (cached, gitignored)
               if [ ! -f linuxdeployqt ]; then
@@ -79,14 +79,14 @@ jobs:
 
               # 3. Bundle Qt + ITK + VTK shared libs and plugins, patch RPATH to \$ORIGIN
               ./squashfs-root/AppRun \
-                build/bundle/usr/local/lib/snap-4.4.0/LaTIM-SNAP \
+                build/bundle/usr/local/lib/snap-4.6.0/LaTIM-SNAP \
                 -qmake=/usr/bin/qmake6 \
                 -bundle-non-qt-libs \
                 -unsupported-allow-new-glibc
 
               # 4. Tar the whole bundle (binary + libs + plugins)
               cd build/bundle/usr/local/lib
-              tar -czf /workspaces/latimsnap/LaTIM-SNAP-current.tar.gz snap-4.4.0
+              tar -czf /workspaces/latimsnap/LaTIM-SNAP-current.tar.gz snap-4.6.0
               ls -la /workspaces/latimsnap/LaTIM-SNAP-current.tar.gz
             "
 

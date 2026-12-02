@@ -127,7 +127,7 @@ protected:
  * Sets the title of a window so that, when it is too long for the title bar,
  * the names in it (e.g. filenames) are elided in the middle rather than the
  * title being cut off at the end by the window system. The title is given as
- * a format such as "%1 - %2 - ITK-SNAP" plus the names that replace %1, %2.
+ * a format such as "%1 - %2 - LaTIM-SNAP" plus the names that replace %1, %2.
  * It is elided again whenever the window is resized.
  *
  * The title bar is drawn by the window system, so the available width is an

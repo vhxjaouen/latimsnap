@@ -32,8 +32,8 @@ void LoadAnatomicImageDelegate
           IRISWarning(
             "Warning: Possible Loss of Precision."
             "The file you opened represents image data using the '%s' data type, "
-            "but ITK-SNAP only supports 16-bit integer and 32-bit floating point data types. "
-            "Intensity values reported in ITK-SNAP may differ from the "
+            "but LaTIM-SNAP only supports 16-bit integer and 32-bit floating point data types. "
+            "Intensity values reported in LaTIM-SNAP may differ from the "
             "actual values in the image.", oss.str().c_str()));
     }
 }
@@ -139,7 +139,7 @@ LoadSegmentationImageDelegate
     {
     throw IRISException("Error: Multicomponent Image. "
                         "The segmentation image has multiple (%d) components, "
-                        "but only one component is supported by ITK-SNAP.",
+                        "but only one component is supported by LaTIM-SNAP.",
                         io->GetNumberOfComponentsInNativeImage());
     }
   
@@ -288,11 +288,11 @@ LoadSegmentationImageDelegate ::ValidateImage(GuidedNativeImageIO *io, IRISWarni
     wl.push_back(
       IRISWarning("Warning: Header Mismatch."
                   "The segmentation image you loaded has the same dimensions as the main "
-                  "image, but different %s. Earlier ITK-SNAP versions would have modified "
+                  "image, but different %s. Earlier LaTIM-SNAP versions would have modified "
                   "the segmentation to match the main image. Since version 4.6, the properties "
                   "of the segmentation image are preserved. If the header of the segmentation "
                   "image is incorrect, you may see misalignment between the main image and the "
-                  "segmentation. You can correct this outside of ITK-SNAP, for example using "
+                  "segmentation. You can correct this outside of LaTIM-SNAP, for example using "
                   "the c3d -copy-transform command.",
                   object.c_str()));
   }
@@ -346,7 +346,7 @@ LoadSegmentationImageDelegate ::ValidateImage(GuidedNativeImageIO *io, IRISWarni
                   "The segmentation image you loaded does not overlap with the main image. "
                   "You may have loaded the wrong segmentation image, or the header of the "
                   "segmentation image may be incorrect. You can correct this outside of "
-                  "ITK-SNAP, for example using the c3d -copy-transform command."));
+                  "LaTIM-SNAP, for example using the c3d -copy-transform command."));
   }
 }
 
@@ -512,7 +512,7 @@ AbstractReloadWrapperDelegate
     {
     std::ostringstream oss;
     oss << "Following header elements mismatch between header of the file and the "
-        << "image header currently open in ITK-SNAP: ("
+        << "image header currently open in LaTIM-SNAP: ("
         << (match_spacing ? "" : "spacing ")
         << (match_origin ? "" : "origin ")
         << (match_direction ? "" : "direction ")

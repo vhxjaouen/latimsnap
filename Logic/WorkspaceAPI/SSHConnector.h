@@ -104,7 +104,7 @@ public:
   /**
    * Process-wide SSH config file used in place of ~/.ssh/config whenever
    * SSHConnectParams::config_file is empty (empty = ~/.ssh/config). Intended
-   * for testing (ITK-SNAP --ssh-config); set it once at startup, before any
+   * for testing (LaTIM-SNAP --ssh-config); set it once at startup, before any
    * connections are made.
    */
   static void               SetDefaultConfigFile(const std::string &file);

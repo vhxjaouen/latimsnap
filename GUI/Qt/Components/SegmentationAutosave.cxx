@@ -389,7 +389,7 @@ SegmentationAutosave::PrepareSessionDir()
     return false;
   }
 
-  // The lock tells other ITK-SNAP sessions that this folder is in use. When
+  // The lock tells other LaTIM-SNAP sessions that this folder is in use. When
   // this session crashes, the lock goes stale.
   m_Lock = std::make_unique<QLockFile>(QDir(m_SessionDir).filePath(lock_name));
   m_Lock->setStaleLockTime(0);
@@ -415,7 +415,7 @@ SegmentationAutosave::WriteReadme()
 
   IRISApplication *driver = m_Model->GetDriver();
   QTextStream      out(&file);
-  out << "ITK-SNAP autosave of segmentations with unsaved changes\n";
+  out << "LaTIM-SNAP autosave of segmentations with unsaved changes\n";
   if (driver->IsMainImageLoaded())
     out << "Main image: " << from_utf8(driver->GetIRISImageData()->GetMain()->GetFileName()) << "\n";
   out << "\n";
@@ -480,7 +480,7 @@ SegmentationAutosave::ReportRecoveredSessions(QWidget *parent)
   QMessageBox msgBox(parent);
   msgBox.setIcon(QMessageBox::Warning);
   msgBox.setWindowTitle(tr("Recovered Segmentations"));
-  msgBox.setText(tr("An earlier ITK-SNAP session did not close normally."));
+  msgBox.setText(tr("An earlier LaTIM-SNAP session did not close normally."));
   msgBox.setInformativeText(
     tr("Segmentations that had unsaved changes were autosaved to folder '%1'. "
        "The README.txt file in that folder lists the image each one belongs to.")

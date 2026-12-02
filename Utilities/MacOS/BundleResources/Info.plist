@@ -38,7 +38,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ITK-SNAP SFTP URL</string>
+			<string>LaTIM-SNAP SFTP URL</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>itksnap-sftp</string>
@@ -46,7 +46,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ITK-SNAP SCP URL</string>
+			<string>LaTIM-SNAP SCP URL</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>itksnap-scp</string>
@@ -54,7 +54,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ITK-SNAP HTTPS URL</string>
+			<string>LaTIM-SNAP HTTPS URL</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>itksnap-https</string>
@@ -62,7 +62,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ITK-SNAP HTTP URL</string>
+			<string>LaTIM-SNAP HTTP URL</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>itksnap-http</string>
@@ -70,7 +70,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ITK-SNAP Flywheel URL</string>
+			<string>LaTIM-SNAP Flywheel URL</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>itksnap-fw</string>

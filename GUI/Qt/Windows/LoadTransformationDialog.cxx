@@ -37,7 +37,7 @@ LoadTransformationDialog::showDialog(QWidget *parent, GlobalUIModel *model)
       initializeForOpenFile(model, tr("Transform File"), "AffineTransform",
                             tr("ITK Transform Files (*.txt);; Convert3D Transform Files (*.mat)"),
                             QString());
-  dialog->setWindowTitle(tr("Open Transform - ITK-SNAP"));
+  dialog->setWindowTitle(tr("Open Transform - LaTIM-SNAP"));
 
   // Launch the dialog
   if(dialog->exec() == QDialog::Accepted)

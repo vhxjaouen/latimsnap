@@ -127,7 +127,7 @@ SynchronizationModel::SetSystemInterface(AbstractSharedMemorySystemInterface *si
                                      (short)IPCMessage::VERSION,
                                      sizeof(IPCMessage));
   if (status != IPCHandler::IPC_ERROR)
-    m_IPCHandler->ClaimSlot("ITK-SNAP");
+    m_IPCHandler->ClaimSlot("LaTIM-SNAP");
 }
 
 void
@@ -206,7 +206,7 @@ SynchronizationModel::OnUpdate()
       std::string title = have_main
         ? itksys::SystemTools::GetFilenameName(
             app->GetCurrentImageData()->GetMain()->GetFileName())
-        : "ITK-SNAP";
+        : "LaTIM-SNAP";
       m_IPCHandler->ClaimSlot(title.c_str());
 
       // If we joined an existing sync session, read its state immediately.
@@ -221,7 +221,7 @@ SynchronizationModel::OnUpdate()
     std::string title = have_main
       ? itksys::SystemTools::GetFilenameName(
           app->GetCurrentImageData()->GetMain()->GetFileName())
-      : "ITK-SNAP";
+      : "LaTIM-SNAP";
     m_IPCHandler->UpdateSlotTitle(title.c_str());
   }
 

@@ -1,6 +1,6 @@
 # itksnap-sshtest
 
-A minimal Ubuntu container running an SSH server with sample ITK-SNAP datasets pre-loaded under `/data/`. Use it to test ITK-SNAP's SSH/remote workspace functionality without needing a real remote machine.
+A minimal Ubuntu container running an SSH server with sample LaTIM-SNAP datasets pre-loaded under `/data/`. Use it to test LaTIM-SNAP's SSH/remote workspace functionality without needing a real remote machine.
 
 ## Build
 

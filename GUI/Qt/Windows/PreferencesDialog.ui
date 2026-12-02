@@ -76,14 +76,14 @@ font-weight:bold;</string>
              <item>
               <widget class="QComboBox" name="inLanguage">
                <property name="toolTip">
-                <string>Language of the user interface. Takes effect the next time ITK-SNAP starts.</string>
+                <string>Language of the user interface. Takes effect the next time LaTIM-SNAP starts.</string>
                </property>
               </widget>
              </item>
              <item>
               <widget class="QLabel" name="lblLanguageRestart">
                <property name="text">
-                <string>Restart ITK-SNAP to use the new language</string>
+                <string>Restart LaTIM-SNAP to use the new language</string>
                </property>
               </widget>
              </item>

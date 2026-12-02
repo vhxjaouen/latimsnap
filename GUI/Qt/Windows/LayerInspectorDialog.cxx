@@ -409,11 +409,11 @@ void LayerInspectorDialog::UpdateWindowTitle()
     if(w->selected() && w->GetLayer())
       {
       QString name = from_utf8(w->GetLayer()->GetNickname());
-      m_TitleElider->setTitle(tr("%1 - ITK-SNAP Layer Inspector"), { name });
+      m_TitleElider->setTitle(tr("%1 - LaTIM-SNAP Layer Inspector"), { name });
       return;
       }
     }
-  m_TitleElider->setTitle(tr("ITK-SNAP Layer Inspector"));
+  m_TitleElider->setTitle(tr("LaTIM-SNAP Layer Inspector"));
 }
 
 void LayerInspectorDialog::layerSelected(bool flag, LayerInspectorRowDelegate *wsel)

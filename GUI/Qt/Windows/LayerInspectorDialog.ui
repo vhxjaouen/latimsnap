@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>ITK-SNAP Layer Inspector</string>
+   <string>LaTIM-SNAP Layer Inspector</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
    <property name="leftMargin">

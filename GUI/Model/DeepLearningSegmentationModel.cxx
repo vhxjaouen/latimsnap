@@ -655,7 +655,7 @@ DeepLearningSegmentationModel::AsyncCheckStatus(const StatusCheckRequest &reques
           // Something answered, but it is not a server we can talk to
           response.status = dls_model::NETWORK_NOT_CONNECTED;
           response.message = "the server did not report a valid version number. "
-                             "Is this an ITK-SNAP deep learning server?";
+                             "Is this an LaTIM-SNAP deep learning server?";
         }
         else
         {
