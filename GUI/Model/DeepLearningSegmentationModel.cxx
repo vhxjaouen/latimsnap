@@ -4,8 +4,6 @@
 #include "GlobalUIModel.h"
 #include "PropertyModel.h"
 #include "RESTClient.h"
-#include "DLSUtility.h"
-using namespace dls_utility;
 #include "IRISApplication.h"
 #include "IRISException.h"
 #include "UIReporterDelegates.h"
