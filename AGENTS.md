@@ -103,3 +103,33 @@ re-applied on top.
 - git-clean ≠ correct: auto-merged files (especially `RESTClient.cxx`,
   `SSHTunnelWorkerThread.cxx`) can be semantically broken — compile + test.
 - I2I must adapt to upstream's new DLS protocol (server 0.1.6) and REST API.
+
+## Upgrade status (branch `latimsnap-4.6`)
+
+DONE (git side):
+- `latimsnap-4.6` = pristine ITK-SNAP 4.6.0 (`85dd7456`), then our fork merged
+  (`3791362a`) and rebranded (`b28f8605`); submodules bumped (`2ca167e9`).
+- 27 merge conflicts resolved (see the merge commit for the file-by-file
+  decisions). RESTClient adopted upstream's cancelable progress API +
+  `RemoveProgressCallback()` (our `ClearProgressCallback()` dropped); our
+  `PostVA` GET/POST fix kept.
+- Version already 4.6.0; `deploy.yml` paths updated `snap-4.4.0` → `snap-4.6.0`;
+  `CMake/standalone.cmake` re-adds `Qt6::Network`; CMakeLists registers our
+  widgets/models.
+
+BLOCKER — cannot compile/verify yet:
+- 4.6.0's `CMake/standalone.cmake` requires **Qt 6.9.3**; the current
+  `latimsnap-dev`/`latimsnap-base` image ships **Qt 6.4.2**, so cmake configure
+  fails at `FIND_PACKAGE(Qt6Widgets 6.9.3 REQUIRED)` (ITK 5.4, VTK 9.3, CURL,
+  OpenGL/X11 all resolve fine). **The base image must be rebuilt with
+  Qt ≥ 6.9.3 (and a matching libssh for the new remote/SSH features) before the
+  4.6.0 branch can be built, ctested and smoke-tested.**
+
+FOLLOW-UPS after the image is available:
+- Build + `ctest`; smoke-test AI Assistant, greedy registration, I2I, rebrand.
+- Verify our `RegistrationModel`/`ImageWrapper` deformation code against the
+  bumped greedy `d5a8475` API.
+- Adapt I2I to upstream's new DLS plumbing (server 0.1.6) and REST API.
+- Attribution: add "fork of ITK-SNAP" note in `credits.html` and check
+  `components.html`/README wording.
+- Promote `latimsnap-4.6` to the fork's default branch once validated.
