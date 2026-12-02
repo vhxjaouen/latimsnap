@@ -226,7 +226,7 @@ color:rgb(103, 103, 103);
 </string>
                  </property>
                  <property name="text">
-                  <string>Getting started with ITK-SNAP Version 4</string>
+                  <string>Getting started with LaTIM-SNAP Version 4</string>
                  </property>
                 </widget>
                </item>
@@ -636,6 +636,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <addaction name="actionReorient_Image"/>
     <addaction name="actionFree_Rotation_Mode"/>
     <addaction name="actionRegistration"/>
+    <addaction name="actionImageToImage"/>
     <addaction name="separator"/>
     <addaction name="actionDSS"/>
     <addaction name="separator"/>
@@ -1343,7 +1344,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
   </action>
   <action name="actionAbout">
    <property name="text">
-    <string>About ITK-SNAP</string>
+    <string>About LaTIM-SNAP</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::AboutRole</enum>
@@ -1572,7 +1573,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
   </action>
   <action name="actionNew_ITK_SNAP_Window">
    <property name="text">
-    <string>New ITK-SNAP Window</string>
+    <string>New LaTIM-SNAP Window</string>
    </property>
   </action>
   <action name="actionCoregister_Overlay">
@@ -1580,7 +1581,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <string>Coregister Overlay ...</string>
    </property>
    <property name="toolTip">
-    <string>Co-register an image with the main image currently loaded into ITK-SNAP</string>
+    <string>Co-register an image with the main image currently loaded into LaTIM-SNAP</string>
    </property>
   </action>
   <action name="actionRecentOverlay_1">
@@ -1658,17 +1659,25 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <string>Interpolate Labels...</string>
    </property>
   </action>
-  <action name="actionRegistration">
-   <property name="text">
-    <string>Image Registration...</string>
-   </property>
-   <property name="toolTip">
-    <string>Perform image registration</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+R</string>
-   </property>
-  </action>
+   <action name="actionRegistration">
+    <property name="text">
+     <string>Image Registration...</string>
+    </property>
+    <property name="toolTip">
+     <string>Perform image registration</string>
+    </property>
+    <property name="shortcut">
+     <string>Ctrl+R</string>
+    </property>
+   </action>
+   <action name="actionImageToImage">
+    <property name="text">
+     <string>Image-to-Image...</string>
+    </property>
+    <property name="toolTip">
+     <string>Run an image-to-image deep learning transfer (e.g. MR to CT synthesis)</string>
+    </property>
+   </action>
   <action name="actionClose_Window">
    <property name="text">
     <string>Close Window</string>

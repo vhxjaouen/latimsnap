@@ -1,15 +1,15 @@
 /*=========================================================================
 
-  Program:   ITK-SNAP
+  Program:   LaTIM-SNAP
   Module:    $RCSfile: ImageWrapper.h,v $
   Language:  C++
   Date:      $Date: 2009/11/13 00:59:47 $
   Version:   $Revision: 1.14 $
   Copyright (c) 2007 Paul A. Yushkevich
   
-  This file is part of ITK-SNAP 
+  This file is part of LaTIM-SNAP 
 
-  ITK-SNAP is free software: you can redistribute it and/or modify
+  LaTIM-SNAP is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
   the Free Software Foundation, either version 3 of the License, or
   (at your option) any later version.
@@ -531,6 +531,15 @@ public:
   virtual void SetITKTransform(ImageBaseType *referenceSpace, ITKTransformType *transform) override;
 
   /**
+   * Set/clear an optional deformable displacement-field transform composed with
+   * the affine transform for display and resampling. See the base class docs.
+   */
+  virtual void SetDeformationField(const ITKTransformType *deformationField) override;
+  virtual void ClearDeformation() override;
+  virtual bool HasDeformationField() const override;
+  virtual const ITKTransformType *GetWarpedITKTransform() const override;
+
+  /**
    * Set the reference image without changing the transform
    */
   virtual void SetReferenceSpace(ImageBaseType *referenceSpace) override;
@@ -841,6 +850,33 @@ protected:
    */
   SmartPtr<ITKTransformType> m_AffineTransform;
 
+  /**
+   * Optional displacement-field transform (maps reference space to image space)
+   * composed with m_AffineTransform for live warped display and resampling.
+   */
+  SmartPtr<ITKTransformType> m_DeformationField;
+
+  /**
+   * Cache for the composed (affine + deformation) transform returned by
+   * GetWarpedITKTransform(). Rebuilt on every call while a deformation field
+   * is set; affine-only consumers never see it.
+   */
+  mutable SmartPtr<ITKTransformType> m_ComposedTransform;
+
+  /**
+   * Compute the effective transform used for displaying and resampling this
+   * image: m_AffineTransform composed with m_DeformationField (deformation
+   * applied first in reference space) when a field is set, or m_AffineTransform
+   * otherwise. The returned pointer is kept alive by m_ComposedTransform.
+   */
+  const ITKTransformType *GetEffectiveTransform() const;
+
+  /**
+   * Push the effective transform (affine, or affine-composed-with-deformation)
+   * to all slicers and recompute the orthogonal-slicing flag.
+   */
+  void ApplyTransformToSlicers();
+
   /** The current cursor position (slice index) in image dimensions */
   IndexType m_SliceIndex;
 
@@ -865,7 +901,7 @@ protected:
   /**
    * The native intensity mapping is a linear mapping from the format in which
    * the image is stored internally (e.g., 16-bit integer) to the values that
-   * the user interacts with (e.g., float). For some images in ITK-SNAP, we
+   * the user interacts with (e.g., float). For some images in LaTIM-SNAP, we
    * represent them internally as 16-bit integers even though they are meant
    * to represent floating point numbers in some range (e.g., -1 to 1). This
    * is to save memory.
@@ -875,7 +911,7 @@ protected:
   /**
    * This holds the transformation between the physical image coordinates (LPS)
    * and display coordinates (i.e., slices shown to the user). Through version
-   * ITK-SNAP 4.0, this is an orthogonal transformation, but we intend to allow
+   * LaTIM-SNAP 4.0, this is an orthogonal transformation, but we intend to allow
    * non-orthogonal transformations as well.
    */
   IRISDisplayGeometry m_DisplayGeometry;

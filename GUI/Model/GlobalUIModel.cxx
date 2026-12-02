@@ -77,6 +77,7 @@
 #include "InteractiveRegistrationModel.h"
 #include "DistributedSegmentationModel.h"
 #include "DeepLearningSegmentationModel.h"
+#include "ImageToImageModel.h"
 #include "ImageMeshLayers.h"
 
 #include <itksys/SystemTools.hxx>
@@ -107,6 +108,10 @@ GlobalUIModel::GlobalUIModel()
   // Distributed segmentation model
   m_DeepLearningSegmentationModel = DeepLearningSegmentationModel::New();
   m_DeepLearningSegmentationModel->SetParentModel(this);
+
+  // Image-to-image deep learning model
+  m_ImageToImageModel = ImageToImageModel::New();
+  m_ImageToImageModel->SetParentModel(this);
 
   // Display layout model
   m_DisplayLayoutModel = DisplayLayoutModel::New();

@@ -1,0 +1,618 @@
+"""Generic model loader + runner for the image-to-image server.
+
+The server is deliberately framework-agnostic. A "model spec" (JSON) describes
+where the encoder lives and how input/output volumes should be pre/post
+processed. Supported frameworks:
+
+  * ONNX Runtime (``framework: "onnx"``) - most portable; no torch needed.
+  * PyTorch     (``framework: "torch"``) - requires a ``module``/``class`` so
+    the architecture can be instantiated, plus an optional weights file.
+
+Volumes are handled as channel-first numpy arrays of shape (C, Z, Y, X).
+"""
+
+import importlib
+import json
+import logging
+import os
+
+import numpy as np
+
+log = logging.getLogger("latimsnap_i2i.model")
+
+
+# ---------------------------------------------------------------------------
+# Preprocessing / postprocessing
+# ---------------------------------------------------------------------------
+
+def _apply_preprocess(name, cfg, vol):
+    """vol is (C,Z,Y,X) float32. Returns (C,Z,Y,X) float32."""
+    if name in (None, "identity", ""):
+        return vol
+    if name == "minmax":
+        lo = float(cfg.get("min", 0.0))
+        hi = float(cfg.get("max", 1.0))
+        b_lo = float(cfg.get("b_min", -1.0))
+        b_hi = float(cfg.get("b_max", 1.0))
+        # Faithful to MONAI ScaleIntensityRanged(min,max -> b_min,b_max, clip=True).
+        a = np.clip(vol, lo, hi)
+        return ((a - lo) / max(hi - lo, 1e-8) * (b_hi - b_lo) + b_lo).astype(np.float32)
+    if name == "percentile":
+        plo = float(cfg.get("pmin", 0.5))
+        phi = float(cfg.get("pmax", 99.5))
+        flat = vol.reshape(vol.shape[0], -1)
+        vmin = np.percentile(flat, plo, axis=1, keepdims=True).astype(np.float32)
+        vmax = np.percentile(flat, phi, axis=1, keepdims=True).astype(np.float32)
+        denom = np.maximum(vmax - vmin, 1e-8)
+        out = (vol - vmin) / denom
+        out = np.clip(out, 0.0, 1.0)
+        return out.astype(np.float32)
+    if name == "normalize":
+        mean = float(cfg.get("mean", 0.0))
+        std = float(cfg.get("std", 1.0))
+        return ((vol - mean) / max(float(std), 1e-8)).astype(np.float32)
+    raise ValueError("unknown preprocessing type %r" % name)
+
+
+def _apply_postprocess(name, cfg, vol):
+    if name in (None, "identity", ""):
+        return vol
+    if name == "clip":
+        return np.clip(vol, float(cfg.get("min", 0.0)), float(cfg.get("max", 1.0)))
+    if name == "denorm_minmax":
+        lo = float(cfg.get("min", 0.0))
+        hi = float(cfg.get("max", 1.0))
+        # Faithful to MONAI's inverse ScaleIntensityRanged(..., clip=True):
+        # map the model output from the normalized [-1,1] range back to
+        # physical units [lo, hi].
+        return ((np.clip(vol, -1.0, 1.0) + 1.0) / 2.0 * (hi - lo) + lo).astype(np.float32)
+    raise ValueError("unknown postprocessing type %r" % name)
+
+
+# ---------------------------------------------------------------------------
+# Model spec
+# ---------------------------------------------------------------------------
+
+class ModelSpec:
+    def __init__(self, spec):
+        self.spec = spec
+        self.id = spec["id"]
+        self.name = spec.get("name", self.id)
+        self.framework = spec.get("framework", "onnx")
+        self.input_channels = int(spec.get("input_channels", 1))
+        self.output_channels = int(spec.get("output_channels", 1))
+        self.preprocess = spec.get("preprocessing") or {"type": "identity"}
+        self.postprocess = spec.get("postprocessing") or {"type": "identity"}
+        self.spatial = spec.get("spatial") or {"mode": "whole"}
+        self.output_dtype = spec.get("output_dtype", "float32")
+        self.model = spec.get("model") or {}
+        self.base_dir = os.path.dirname(os.path.abspath(spec.get("_path", "")))
+        # Spatial dimensionality is deduced from the model file where possible
+        # (ONNX input rank), falling back to the spec's declared "dim".
+        self.dim = _infer_dim_from_model(self)
+        if self.dim is None:
+            self.dim = int(spec.get("dim", 3))
+        self.is_2d = _dim_is_2d(self.dim)
+
+
+def _resolve_path(spec, key):
+    p = spec.model.get(key)
+    if not p:
+        return None
+    if os.path.isabs(p):
+        return p
+    return os.path.join(spec.base_dir, p)
+
+
+def _infer_dim_from_model(spec):
+    """Infer the network's spatial dimensionality (2D or 3D) from the model file.
+
+    For ONNX we parse the graph structure (cheap - no tensor data) and use the
+    rank of the first spatial input tensor: a rank-4 ``(N, C, H, W)`` input is
+    2D, a rank-5 ``(N, C, D, H, W)`` input is 3D. Returns 2, 3 or None when it
+    cannot be determined.
+    """
+    if spec.framework != "onnx":
+        return None
+    path = _resolve_path(spec, "onnx_path")
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        import onnx  # noqa: PLC0415
+        model = onnx.load(path, load_external_data=False)
+        for inp in model.graph.input:
+            rank = len(inp.type.tensor_type.shape.dim)
+            if rank in (4, 5):
+                return rank - 2
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _dim_is_2d(dim):
+    return dim == 2
+
+
+# ---------------------------------------------------------------------------
+# Framework runners
+# ---------------------------------------------------------------------------
+
+def _load_onnx(spec):
+    import onnxruntime as ort
+    model_path = _resolve_path(spec, "onnx_path")
+    if not model_path or not os.path.exists(model_path):
+        raise FileNotFoundError("onnx_path not found: %r" % model_path)
+    # Use CPUExecutionProvider by default (AI engines may use others).
+    sess_options = ort.SessionOptions()
+    sess_options.log_severity_level = 3
+    # Prefer GPU when available. TensorRT is intentionally not listed (it needs
+    # a separate install and would otherwise print init errors and fall back).
+    if "CUDAExecutionProvider" in ort.get_available_providers():
+        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    else:
+        providers = ["CPUExecutionProvider"]
+    log.info("onnx inference providers requested: %s", providers)
+    sess = ort.InferenceSession(
+        model_path, sess_options=sess_options, providers=providers)
+    return sess, sess.get_inputs()[0].name
+
+
+def _load_torch(spec, progress):
+    import sys  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+    module_name = spec.model.get("module")
+    class_name = spec.model.get("class")
+    if not module_name or not class_name:
+        raise ValueError("torch framework requires model.module and model.class")
+
+    # Make the model's directory importable so vendored sibling modules
+    # (e.g. ``vjnetworks``) resolve next to the declared module.
+    if spec.base_dir and spec.base_dir not in sys.path:
+        sys.path.insert(0, spec.base_dir)
+
+    mod = importlib.import_module(module_name)
+    cls = getattr(mod, class_name)
+    kwargs = spec.model.get("kwargs") or {}
+    net = cls(**kwargs)
+    net.eval()
+
+    weights = _resolve_path(spec, "weights")
+    if weights:
+        if not os.path.exists(weights):
+            raise FileNotFoundError("weights not found: %r" % weights)
+        state = torch.load(weights, map_location="cpu")
+        if isinstance(state, dict) and "model" in state:
+            log.info("checkpoint top-level keys: %s", list(state.keys()))
+            state = state["model"]
+        elif isinstance(state, dict) and "state_dict" in state:
+            state = state["state_dict"]
+        if isinstance(state, dict) and any(k.startswith("module.") for k in state):
+            log.info("stripping 'module.' prefix (DDP checkpoint)")
+            state = {k[len("module."):]: v for k, v in state.items()}
+
+        # Verbose diagnostics: surface a checkpoint/architecture mismatch
+        # (surfaces in the LaTIM-SNAP server log / dialog).
+        if isinstance(state, dict):
+            model_keys = set(net.state_dict().keys())
+            missing = sorted(model_keys - set(state.keys()))
+            unexpected = sorted(set(state.keys()) - model_keys)
+            if missing:
+                log.warning("missing keys (%d), e.g. %s", len(missing), missing[:6])
+            if unexpected:
+                log.warning("unexpected keys (%d), e.g. %s", len(unexpected), unexpected[:6])
+        net.load_state_dict(state, strict=True)
+
+    def _run(x):
+        # x: (1, C, [H, W] | Z, Y, X) torch
+        with torch.no_grad():
+            return net(x)
+
+    return _run, None
+
+
+# ---------------------------------------------------------------------------
+# Spatial execution (whole-volume vs patches)
+# ---------------------------------------------------------------------------
+
+def _run_inference(runner, input_name, vol, output_channels, progress,
+                   spatial):
+    """vol: (1, C, Z, Y, X) float32. Returns (1, OC, Z, Y, X)."""
+    mode = spatial.get("mode", "whole")
+    if mode == "slice":
+        return _run_slice(runner, input_name, vol, output_channels,
+                          progress, spatial)
+    if mode == "whole":
+        progress(0.35)
+        out = _run_once(runner, input_name, vol, output_channels)
+        progress(0.85)
+        return out
+
+    if mode == "patches":
+        return _run_patches(runner, input_name, vol, output_channels,
+                            progress, spatial)
+
+    raise ValueError("unknown spatial mode %r" % mode)
+
+
+def _run_once(runner, input_name, vol, output_channels):
+    if input_name is None:  # torch runner
+        out = runner(vol)
+        return out
+    # onnx runner
+    out = runner.run(None, {input_name: vol})
+    return np.asarray(out[0])
+
+
+def _run_patches(runner, input_name, vol, output_channels, progress, spatial):
+    import numpy as np
+    c, z, y, x = vol.shape[1:]
+    pz, py, px = spatial.get("patch_size", [min(z, 64), min(y, 64), min(x, 64)])
+    overlap = float(spatial.get("overlap", 0.25))
+    acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
+    wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
+
+    def window(pl):
+        # linear ramp weighting for seamless blending
+        if pl <= 1:
+            return np.ones((pl,), dtype=np.float32)
+        ramp = np.linspace(0.0, 1.0, int(pl // 2) + 1)
+        half = np.concatenate([ramp, np.ones(pl - 2 * len(ramp) + 1), ramp[::-1]])
+        half = np.clip(half, 0, 1)
+        return half
+
+    wz, wy, wx = window(pz), window(py), window(px)
+    w3 = np.einsum("i,j,k->ijk", wz, wy, wx).astype(np.float32)
+
+    starts = []
+    step_z = max(1, int(pz * (1 - overlap)))
+    step_y = max(1, int(py * (1 - overlap)))
+    step_x = max(1, int(px * (1 - overlap)))
+    for zz in range(0, z, step_z):
+        for yy in range(0, y, step_y):
+            for xx in range(0, x, step_x):
+                starts.append((zz, yy, xx))
+
+    total = len(starts)
+    for i, (zz, yy, xx) in enumerate(starts):
+        ze = min(zz + pz, z)
+        ye = min(yy + py, y)
+        xe = min(xx + px, x)
+        patch = np.zeros((1, c, pz, py, px), dtype=np.float32)
+        patch[:, :, :ze - zz, :ye - yy, :xe - xx] = vol[:, :, zz:ze, yy:ye, xx:xe]
+        out = _run_once(runner, input_name, patch, output_channels)
+        ps = out.shape
+        # write valid region with patch weights
+        wz_, wy_, wx_ = w3[:ze - zz, :ye - yy, :xe - xx]
+        out_w = out[:, :, :ze - zz, :ye - yy, :xe - xx] * wz_[None, None, :, :, :]
+        acc[:, :, zz:ze, yy:ye, xx:xe] += out_w * wy_[None, None, :, :][..., None] * wx_[None, None, :]
+        wsum[:, :, zz:ze, yy:ye, xx:xe] += (wz_ * wy_ * wx_)[None, None]
+        progress(0.35 + 0.5 * (i + 1) / total)
+    wsum = np.maximum(wsum, 1e-8)
+    return acc / wsum
+
+
+# ---------------------------------------------------------------------------
+# 2D models applied per-slice to a 3D volume (spatial.mode == "slice")
+# ---------------------------------------------------------------------------
+
+def _invoke(runner, input_name, batched_np):
+    """Run a batched ``(N, C, ph, pw)`` tensor and return ``(N, OC, ph, pw)``."""
+    if input_name is None:  # torch runner
+        import torch  # noqa: PLC0415
+        out = runner(torch.from_numpy(np.ascontiguousarray(batched_np, np.float32)))
+        return np.asarray(out.detach().cpu().numpy(), dtype=np.float32)
+    # onnx runner
+    return np.asarray(runner.run(None, {input_name: batched_np})[0], dtype=np.float32)
+
+
+def _gauss2d(ph, pw, sigma_scale=0.5):
+    """MONAI-style gaussian importance map.
+
+    ``sigma = size * sigma_scale`` per axis and the map is clamped to a small
+    positive floor (>=1e-3) so overlapping windows always get non-zero weight
+    (faithful to monai.compute_importance_map).
+    """
+    if ph <= 1 or pw <= 1:
+        return np.ones((ph, pw), dtype=np.float32)
+
+    def g(n):
+        x = np.arange(-(n - 1) / 2.0, (n - 1) / 2.0 + 1, dtype=np.float32)
+        sig = n * sigma_scale
+        return np.exp(x * x / (-2.0 * sig * sig))
+
+    w = np.outer(g(ph), g(pw)).astype(np.float32)
+    mn = max(float(w.min()), 1e-3)
+    return np.clip(w, mn, None)
+
+
+def _monai_starts(image_size, patch_size, scan_interval):
+    """Window start indices exactly as MONAI's dense_patch_slices.
+
+    The last window is pulled back so it ends at the image edge (no overshoot,
+    hence no padding/replication needed).
+    """
+    starts = []
+    for dim in range(len(image_size)):
+        n = 1 if scan_interval[dim] == 0 else int(np.ceil(image_size[dim] / scan_interval[dim]))
+        if scan_interval[dim] != 0:
+            sd = next((k for k in range(n)
+                       if k * scan_interval[dim] + patch_size[dim] >= image_size[dim]), None)
+            n = (sd + 1) if sd is not None else 1
+        ds = []
+        for idx in range(n):
+            s = idx * scan_interval[dim]
+            s -= max(s + patch_size[dim] - image_size[dim], 0)
+            ds.append(s)
+        starts.append(ds)
+    return starts
+
+
+def _in_plane_axes(planes):
+    """Spatial axes (Z/Y/X => 0/1/2 of the (Z,Y,X) spatial tuple) windowed
+    in-plane per plane."""
+    by_plane = {
+        "axial": {0, 1},     # slices over X; in-plane (Z, Y)
+        "coronal": {0, 2},   # slices over Y; in-plane (Z, X)
+        "sagittal": {1, 2},  # slices over Z; in-plane (Y, X)
+    }
+    axes = set()
+    for p in planes:
+        axes |= by_plane.get(p, set())
+    return axes
+
+
+def _pad_slices_to_patch(vol, spatial, spec, planes):
+    """Pad the trailing edge of any windowed (in-plane) axis < the 2D patch.
+
+    A per-slice (2D) model needs every in-plane axis to be at least patch size
+    for the sliding window to fit. The volume is (C, Z, Y, X); only the axes
+    that are windowed for the active plane(s) are padded (the slice axis is
+    left untouched), filling the appended background slab with the model's
+    background value (e.g. -1000 HU for CT). Returns the padded volume and a
+    ``(z, y, x)`` crop tuple (0 = no padding on that axis).
+    """
+    ph, pw = spatial.get("patch_size", [256, 256])[:2]
+    need = int(max(ph, pw))
+    dims = list(vol.shape[1:])          # [Z, Y, X]
+    pads = [0, 0, 0]
+    for ax in _in_plane_axes(planes):   # ax in {0,1,2} -> spatial index
+        if dims[ax] < need:
+            pads[ax] = need - dims[ax]
+    if not any(pads):
+        return vol, (0, 0, 0)
+    # Background fill = the preprocessing floor (e.g. -1000 HU for CT, 0 for
+    # MR). Overridable per-model via spatial.pad_value.
+    bg = float(spatial.get("pad_value", spec.preprocess.get("min", 0.0)))
+    # vol is (C, Z, Y, X): spatial axis i <-> array axis 1+i
+    padded = np.pad(vol, ((0, 0),
+                          (0, pads[0]), (0, pads[1]), (0, pads[2])),
+                    mode="constant", constant_values=bg)
+    return np.asarray(padded, dtype=np.float32), tuple(pads)
+
+
+def _sw2d(runner, input_name, im, output_channels, ph, pw, overlap, sigma_scale=0.5):
+    """2D sliding-window inference, MONAI-compatible.
+
+    Window starts match MONAI's dense_patch_slices (last window snug to the
+    edge, windows always fit inside the image - no replicate padding). All
+    windows of the slice run in one batched call for GPU speed.
+
+    The effective window size is ``min(patch, image)`` per axis so planes whose
+    extent is smaller than the patch (e.g. the 88-slice dimension in sagittal /
+    coronal views of a 310x309x88 volume) run with a single full-image window.
+
+    ``im``: (1, C, H, W). Returns (1, OC, H, W).
+    """
+    h, w = im.shape[2], im.shape[3]
+    he, we = min(ph, h), min(pw, w)   # effective window size per axis
+    acc = np.zeros((1, output_channels, h, w), dtype=np.float32)
+    wgt = np.zeros((1, 1, h, w), dtype=np.float32)
+
+    w2 = _gauss2d(ph, pw, sigma_scale)[None, None]
+    step_h = max(1, int(he * (1.0 - overlap)))
+    step_w = max(1, int(we * (1.0 - overlap)))
+    starts_h = _monai_starts([h], [he], [step_h])[0]
+    starts_w = _monai_starts([w], [we], [step_w])[0]
+
+    windows = []
+    coords = []
+    for yy in starts_h:
+        eh = min(yy + he, h)
+        wh = eh - yy
+        for xx in starts_w:
+            ew = min(xx + we, w)
+            ww = ew - xx
+            # Window is always padded to the effective patch size; the model
+            # sees a consistent (he, we) shape with trailing edge cut short.
+            patch = np.zeros((im.shape[0], im.shape[1], he, we), dtype=np.float32)
+            patch[:, :, :wh, :ww] = im[:, :, yy:eh, xx:ew]
+            windows.append(patch)
+            coords.append((yy, xx, wh, ww))  # (start_y, start_x, ext_y, ext_x)
+
+    if windows:
+        batched = np.concatenate(windows, axis=0)   # (N, C, he, we)
+        outs = _invoke(runner, input_name, batched)  # (N, OC, he, we)
+        for n, (yy, xx, wh, ww) in enumerate(coords):
+            w2w = w2[:, :, :wh, :ww]
+            acc[:, :, yy:yy + wh, xx:xx + ww] += outs[n, :, :wh, :ww][None] * w2w
+            wgt[:, :, yy:yy + wh, xx:xx + ww] += w2w
+    return acc / np.maximum(1e-8, wgt)
+
+
+def _run_plane(runner, input_name, vol, output, output_channels, spatial, plane,
+               progress, pstart, pend):
+    """Fill ``output`` (1, OC, X, Y, Z) by running the 2D model per slice."""
+    ph, pw = spatial.get("patch_size", [256, 256])[:2]
+    overlap = float(spatial.get("overlap", 0.0))
+    sigma_scale = float(spatial.get("sigma_scale", 0.5))
+    c = vol.shape[1]
+    if plane == "axial":
+        n = vol.shape[4]
+        for i in range(n):
+            out = _sw2d(runner, input_name, vol[:, :, :, :, i], output_channels, ph, pw, overlap, sigma_scale)
+            output[:, :, :, :, i] = out
+            progress(pstart + (pend - pstart) * (i + 1) / n)
+    elif plane == "coronal":
+        n = vol.shape[3]
+        for i in range(n):
+            out = _sw2d(runner, input_name, vol[:, :, :, i, :], output_channels, ph, pw, overlap, sigma_scale)
+            output[:, :, :, i, :] = out
+            progress(pstart + (pend - pstart) * (i + 1) / n)
+    elif plane == "sagittal":
+        n = vol.shape[2]
+        for i in range(n):
+            out = _sw2d(runner, input_name, vol[:, :, i, :, :], output_channels, ph, pw, overlap, sigma_scale)
+            output[:, :, i, :, :] = out
+            progress(pstart + (pend - pstart) * (i + 1) / n)
+    else:
+        raise ValueError("unknown plane %r" % plane)
+
+
+def _run_slice(runner, input_name, vol, output_channels, progress, spatial):
+    """Apply a 2D model to a 3D volume, optionally ensembling multiple planes."""
+    planes = spatial.get("ensemble_planes") or [spatial.get("plane", "axial")]
+    n_planes = len(planes)
+    results = []
+    for k, plane in enumerate(planes):
+        out = np.zeros((1, output_channels) + vol.shape[2:], dtype=np.float32)
+        p0 = 0.15 + k * (0.7 / n_planes)
+        p1 = p0 + 0.7 / n_planes
+        _run_plane(runner, input_name, vol, out, output_channels, spatial, plane,
+                   progress, p0, p1)
+        results.append(out)
+
+    if n_planes == 1:
+        return results[0]
+
+    # Ensemble multiple plane reconstructions. Each result is (1, OC, Z, Y, X).
+    mode = spatial.get("ensemble", "mean")
+    if mode in ("mean", "average", "avg"):
+        return np.mean(results, axis=0)          # (1, OC, Z, Y, X)
+    if mode == "median":
+        return np.median(results, axis=0)        # (1, OC, Z, Y, X)
+    if mode in ("fourier_burst", "fba", "fourier"):
+        fba = _fourier_burst(results, float(spatial.get("ensemble_p", 5.0)))
+        return fba[None]                         # _fourier_burst -> (OC,Z,Y,X)
+    raise ValueError("unknown ensemble mode %r" % mode)
+
+
+def _fourier_burst(planes, p):
+    """Fourier Burst Accumulation (FBA) over aligned plane reconstructions.
+
+    ``planes`` is a list of ``(1, OC, Z, Y, X)`` float32 volumes, one per plane
+    (axial/sagittal/coronal). For every spatial frequency the accumulated
+    phase-magnitude is averaged with a power-law weight proportional to the
+    magnitude. Implemented fully on the CPU in float32 with contiguous
+    ``complex64`` FFTs so arbitrarily large volumes stay memory-bounded.
+
+    Returns an ``(OC, Z, Y, X)`` float32 volume.
+    """
+    # Stack to (n, 1, OC, Z, Y, X) - batch dims preserved as leading axes.
+    stacked = np.stack([np.ascontiguousarray(v, dtype=np.float32) for v in planes])
+    n = stacked.shape[0]
+    vs = []
+    for k in range(n):
+        vs.append(np.fft.rfftn(stacked[k], axes=(2, 3, 4)).astype(np.complex64))
+    del stacked
+
+    p = float(p)
+    power = [np.abs(c).astype(np.float32) ** p for c in vs]
+    denom = np.maximum(np.sum(power, axis=0), 1e-20)
+
+    out_hat = np.zeros_like(vs[0])
+    for pw, c in zip(power, vs):
+        out_hat += pw * (c / denom)
+    del power, vs, denom
+
+    spatial_shape = planes[0].shape[2:]
+    return np.fft.irfftn(out_hat, s=spatial_shape,
+                         axes=(2, 3, 4)).astype(np.float32)[0]
+
+
+# ---------------------------------------------------------------------------
+# Top-level runner
+# ---------------------------------------------------------------------------
+
+class ModelRunner:
+    """Holds one loaded model + spec; run() performs a full transfer."""
+
+    def __init__(self, spec: ModelSpec):
+        self.spec = spec
+        self._runner = None
+        self._input_name = "input"
+
+    def load(self):
+        if self.spec.framework == "identity":
+            # Built-in no-op for contract smoke tests and as a reference.
+            self._runner = lambda x: x
+            self._input_name = None
+        elif self.spec.framework == "onnx":
+            self._runner, self._input_name = _load_onnx(self.spec)
+        elif self.spec.framework == "torch":
+            self._runner, self._input_name = _load_torch(self.spec, lambda f: None)
+        else:
+            raise ValueError("unsupported framework %r" % self.spec.framework)
+
+    def run(self, vol, progress=lambda f: None, spatial_override=None):
+        """vol: (C, Z, Y, X) float32. Returns (OC, Z, Y, X) float32.
+
+        ``spatial_override`` optionally overrides entries of the spec's
+        ``spatial`` block at runtime (e.g. to select which plane(s) a 2D model
+        is applied to and how they are ensembled).
+        """
+        spec = self.spec
+        progress(0.05)
+        vol = vol.astype(np.float32)
+
+        spatial = dict(spec.spatial)
+        if spatial_override:
+            spatial.update(spatial_override)
+
+        # For 2D models, plane-crossing dims smaller than the 2D patch (e.g. the
+        # 88-slice axis in sagittal/coronal views) must be padded up to patch
+        # size so the sliding window always fits. Fill with the model's
+        # background value (e.g. -1000 HU for CT), then crop back afterwards.
+        planes = spatial.get("ensemble_planes") or [spatial.get("plane", "axial")]
+        crop = (0, 0, 0)
+        if spatial.get("mode") == "slice":
+            vol, crop = _pad_slices_to_patch(vol, spatial, spec, planes)
+
+        vol = _apply_preprocess(spec.preprocess.get("type"), spec.preprocess, vol)
+        progress(0.12)
+
+        inp = vol[None, ...]  # (1, C, Z, Y, X)
+        out = _run_inference(self._runner, self._input_name, inp,
+                             spec.output_channels, progress, spatial)
+        out = np.asarray(out[0])  # (OC, Z, Y, X)
+        out = _apply_postprocess(spec.postprocess.get("type"), spec.postprocess, out)
+        out = np.asarray(out, dtype=np.float32)
+
+        # Undo the padding (drop the appended background slab).
+        if any(crop):
+            out = out[:, :vol.shape[1] - crop[0],
+                         :vol.shape[2] - crop[1],
+                         :vol.shape[3] - crop[2]]
+        progress(0.95)
+        return out
+
+
+def load_model_specs(models_dir, model_registry):
+    """Load all model specs from a directory; update the registry dict."""
+    if not models_dir:
+        return model_registry
+    if not os.path.isdir(models_dir):
+        log.error("models dir not found: %s", models_dir)
+        return model_registry
+    for fname in sorted(os.listdir(models_dir)):
+        if not fname.endswith(".json"):
+            continue
+        path = os.path.join(models_dir, fname)
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            data["_path"] = path
+            spec = ModelSpec(data)
+            model_registry[spec.id] = spec
+        except Exception as exc:  # noqa: BLE001
+            log.error("failed to load model spec %s: %s", path, exc)
+    return model_registry

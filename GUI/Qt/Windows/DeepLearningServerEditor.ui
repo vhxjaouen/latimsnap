@@ -109,20 +109,62 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="2">
-       <spacer name="horizontalSpacer_4">
-        <property name="orientation">
-         <enum>Qt::Orientation::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>40</width>
-          <height>20</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-     </layout>
+<item row="0" column="2">
+        <spacer name="horizontalSpacer_4">
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item row="3" column="0">
+        <widget class="QLabel" name="labelTaskType">
+         <property name="minimumSize">
+          <size>
+           <width>140</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>Task Type:</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+         </property>
+        </widget>
+       </item>
+       <item row="3" column="1">
+        <widget class="QComboBox" name="inServerType">
+         <property name="minimumSize">
+          <size>
+           <width>300</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>300</width>
+           <height>16777215</height>
+          </size>
+         </property>
+         <item>
+          <property name="text">
+           <string>Segmentation (nnInteractive)</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Image-to-Image</string>
+          </property>
+         </item>
+        </widget>
+       </item>
+      </layout>
     </widget>
    </item>
    <item>
@@ -186,14 +228,17 @@
              <property name="verticalSpacing">
               <number>3</number>
              </property>
-             <item row="0" column="3">
-              <widget class="QSpinBox" name="inPort">
-               <property name="minimumSize">
-                <size>
-                 <width>100</width>
-                 <height>0</height>
-                </size>
-               </property>
+              <item row="0" column="3">
+               <widget class="QSpinBox" name="inPort">
+                <property name="visible">
+                 <bool>false</bool>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>100</width>
+                  <height>0</height>
+                 </size>
+                </property>
                <property name="maximumSize">
                 <size>
                  <width>100</width>
@@ -221,12 +266,15 @@
                </property>
               </spacer>
              </item>
-             <item row="1" column="1">
-              <widget class="QLabel" name="outURL">
-               <property name="styleSheet">
-                <string notr="true">font-size:11px;
-color:rgb(96, 96, 96);</string>
-               </property>
+              <item row="1" column="1">
+               <widget class="QLabel" name="outURL">
+                <property name="visible">
+                 <bool>false</bool>
+                </property>
+                <property name="styleSheet">
+                 <string notr="true">font-size:11px;
+ color:rgb(96, 96, 96);</string>
+                </property>
                <property name="text">
                 <string>URL</string>
                </property>
@@ -235,30 +283,36 @@ color:rgb(96, 96, 96);</string>
                </property>
               </widget>
              </item>
-             <item row="0" column="1">
-              <widget class="QLineEdit" name="inHostname">
-               <property name="minimumSize">
-                <size>
-                 <width>300</width>
-                 <height>0</height>
-                </size>
-               </property>
-               <property name="maximumSize">
-                <size>
-                 <width>300</width>
-                 <height>16777215</height>
-                </size>
-               </property>
-              </widget>
-             </item>
-             <item row="0" column="2">
-              <widget class="QLabel" name="lblPort">
-               <property name="minimumSize">
-                <size>
-                 <width>80</width>
-                 <height>0</height>
-                </size>
-               </property>
+              <item row="0" column="1">
+               <widget class="QLineEdit" name="inFullURL">
+                <property name="minimumSize">
+                 <size>
+                  <width>300</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>300</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="placeholderText">
+                 <string>http://host:port</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="2">
+               <widget class="QLabel" name="lblPort">
+                <property name="visible">
+                 <bool>false</bool>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>80</width>
+                  <height>0</height>
+                 </size>
+                </property>
                <property name="maximumSize">
                 <size>
                  <width>80</width>
@@ -284,25 +338,25 @@ color:rgb(96, 96, 96);</string>
               </widget>
              </item>
              <item row="0" column="0">
-              <widget class="QLabel" name="lblHostname">
-               <property name="minimumSize">
-                <size>
-                 <width>140</width>
-                 <height>0</height>
-                </size>
-               </property>
-               <property name="styleSheet">
-                <string notr="true">font-weight:bold;</string>
-               </property>
-               <property name="text">
-                <string>Server:</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item row="0" column="4">
+               <widget class="QLabel" name="lblHostname">
+                <property name="minimumSize">
+                 <size>
+                  <width>140</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="styleSheet">
+                 <string notr="true">font-weight:bold;</string>
+                </property>
+                <property name="text">
+                 <string>Server URL:</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="4">
               <spacer name="horizontalSpacer_6">
                <property name="orientation">
                 <enum>Qt::Orientation::Horizontal</enum>
@@ -494,7 +548,7 @@ color:rgb(96, 96, 96);</string>
              <item>
               <widget class="QPushButton" name="btnConfigurePackages">
                <property name="toolTip">
-                <string>This will install (or re-install) the Python packages needed to run the ITK-SNAP deep learning extensions server locally.</string>
+                <string>This will install (or re-install) the Python packages needed to run the LaTIM-SNAP deep learning extensions server locally.</string>
                </property>
                <property name="text">
                 <string>Setup Python Packages ...</string>
@@ -513,7 +567,7 @@ color:rgb(96, 96, 96);</string>
              </size>
             </property>
             <property name="toolTip">
-             <string>Use the default location for installing Python packages needed to run the ITK-SNAP deep learning extension server.</string>
+             <string>Use the default location for installing Python packages needed to run the LaTIM-SNAP deep learning extension server.</string>
             </property>
             <property name="text">
              <string>...</string>
@@ -553,7 +607,7 @@ color:rgb(96, 96, 96);</string>
           <item row="5" column="1">
            <widget class="QCheckBox" name="chkNoSSLVerify">
             <property name="toolTip">
-             <string>This will allow the local ITK-SNAP deep learning extension server to download trained models from huggingface.co without SSL certificate verification. Turn on this option if you encounter errors related to invalid or missing SSL certificates.</string>
+             <string>This will allow the local LaTIM-SNAP deep learning extension server to download trained models from huggingface.co without SSL certificate verification. Turn on this option if you encounter errors related to invalid or missing SSL certificates.</string>
             </property>
             <property name="text">
              <string>Disable SSL certificate verification</string>
@@ -569,7 +623,7 @@ color:rgb(96, 96, 96);</string>
              </size>
             </property>
             <property name="toolTip">
-             <string>Select the location where Python packages needed to run the ITK-SNAP deep learning extension server will be installed.</string>
+             <string>Select the location where Python packages needed to run the LaTIM-SNAP deep learning extension server will be installed.</string>
             </property>
             <property name="text">
              <string>...</string>
@@ -635,14 +689,14 @@ color: rgb(64, 64, 64);</string>
           <item row="0" column="1" colspan="4">
            <widget class="QComboBox" name="inPythonExe">
             <property name="toolTip">
-             <string>Select the Python interpreter that will be used to run the local ITK-SNAP deep learning extensions server.</string>
+             <string>Select the Python interpreter that will be used to run the local LaTIM-SNAP deep learning extensions server.</string>
             </property>
            </widget>
           </item>
           <item row="2" column="1" colspan="4">
            <widget class="QLineEdit" name="inPythonVEnv">
             <property name="toolTip">
-             <string>This is the location where Python packages needed to run the ITK-SNAP deep learning extension server will be installed.</string>
+             <string>This is the location where Python packages needed to run the LaTIM-SNAP deep learning extension server will be installed.</string>
             </property>
            </widget>
           </item>

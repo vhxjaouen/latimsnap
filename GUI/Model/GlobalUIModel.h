@@ -1,15 +1,15 @@
 /*=========================================================================
 
-  Program:   ITK-SNAP
+  Program:   LaTIM-SNAP
   Module:    $RCSfile: Filename.cxx,v $
   Language:  C++
   Date:      $Date: 2010/10/18 11:25:44 $
   Version:   $Revision: 1.12 $
   Copyright (c) 2011 Paul A. Yushkevich
 
-  This file is part of ITK-SNAP
+  This file is part of LaTIM-SNAP
 
-  ITK-SNAP is free software: you can redistribute it and/or modify
+  LaTIM-SNAP is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
   the Free Software Foundation, either version 3 of the License, or
   (at your option) any later version.
@@ -80,6 +80,7 @@ class DistributedSegmentationModel;
 class SmoothLabelsModel;
 class VoxelChangeReportModel;
 class DeepLearningSegmentationModel;
+class ImageToImageModel;
 
 namespace itk
 {
@@ -262,6 +263,9 @@ public:
 
   /** Model for external deep learning segmentation */
   irisGetMacro(DeepLearningSegmentationModel, DeepLearningSegmentationModel *)
+
+  /** Model for image-to-image deep learning tasks */
+  irisGetMacro(ImageToImageModel, ImageToImageModel *)
 
   // issue #24
   /** Model for label smoothing dialog */
@@ -480,6 +484,9 @@ protected:
 
          // Model for DSS
   SmartPtr<DeepLearningSegmentationModel> m_DeepLearningSegmentationModel;
+
+  // Model for image-to-image deep learning tasks
+  SmartPtr<ImageToImageModel> m_ImageToImageModel;
 
   // Issue #24: Model for Label Smoothing
   SmartPtr<SmoothLabelsModel> m_SmoothLabelsModel;

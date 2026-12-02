@@ -553,6 +553,7 @@ SET(UI_GENERIC_CXX
   GUI/Model/GlobalUIModel.cxx
   GUI/Model/ImageIOWizardModel.cxx
   GUI/Model/ImageInfoModel.cxx
+  GUI/Model/ImageToImageModel.cxx
   GUI/Model/IntensityCurveModel.cxx
   GUI/Model/InteractiveRegistrationModel.cxx
   GUI/Model/InterpolateLabelModel.cxx
@@ -634,6 +635,7 @@ SET(UI_GENERIC_HEADERS
   GUI/Model/GlobalUIModel.h
   GUI/Model/ImageInfoModel.h
   GUI/Model/ImageIOWizardModel.h
+  GUI/Model/ImageToImageModel.h
   GUI/Model/IntensityCurveModel.h
   GUI/Model/InteractiveRegistrationModel.h
   GUI/Model/InterpolateLabelModel.h
@@ -725,6 +727,7 @@ SET(UI_QT_CXX
   GUI/Qt/Components/MetadataInspector.cxx
   GUI/Qt/Components/GeneralLayerInspector.cxx
   GUI/Qt/Components/PaintbrushToolPanel.cxx
+  GUI/Qt/Components/OllamaQAWidget.cxx
   GUI/Qt/Components/PolygonToolPanel.cxx
   GUI/Qt/Components/ProgressReportDialog.cxx
   GUI/Qt/Components/ProgressReportWidget.cxx
@@ -782,6 +785,7 @@ SET(UI_QT_CXX
   GUI/Qt/Windows/DeepLearningInfoDialog.cxx
   GUI/Qt/Windows/DeepLearningServerEditor.cxx
   GUI/Qt/Windows/DeepLearningServerPanel.cxx
+  GUI/Qt/Windows/I2IRunDialog.cxx
   GUI/Qt/Windows/DropActionDialog.cxx
   GUI/Qt/Windows/ImageIODialog.cxx
   GUI/Qt/Windows/ImageIOWizard.cxx
@@ -840,6 +844,7 @@ SET(UI_MOC_HEADERS
   GUI/Qt/Components/MetadataInspector.h
   GUI/Qt/Components/GeneralLayerInspector.h
   GUI/Qt/Components/PaintbrushToolPanel.h
+  GUI/Qt/Components/OllamaQAWidget.h
   GUI/Qt/Components/PolygonToolPanel.h
   GUI/Qt/Components/ProgressReportDialog.h
   GUI/Qt/Components/ProgressReportWidget.h
@@ -891,6 +896,7 @@ SET(UI_MOC_HEADERS
   GUI/Qt/Windows/DeepLearningInfoDialog.h
   GUI/Qt/Windows/DeepLearningServerEditor.h
   GUI/Qt/Windows/DeepLearningServerPanel.h
+  GUI/Qt/Windows/I2IRunDialog.h
   GUI/Qt/Windows/DropActionDialog.h
   GUI/Qt/Windows/ImageIODialog.h
   GUI/Qt/Windows/ImageIOWizard.h
@@ -974,6 +980,7 @@ SET(UI_FORMS
   GUI/Qt/Components/MetadataInspector.ui
   GUI/Qt/Components/GeneralLayerInspector.ui
   GUI/Qt/Components/PaintbrushToolPanel.ui
+  GUI/Qt/Components/OllamaQAWidget.ui
   GUI/Qt/Components/PolygonToolPanel.ui
   GUI/Qt/Components/QDoubleSliderWithEditor.ui
   GUI/Qt/Components/QtWarningDialog.ui
@@ -989,6 +996,7 @@ SET(UI_FORMS
   GUI/Qt/Windows/DeepLearningInfoDialog.ui
   GUI/Qt/Windows/DeepLearningServerEditor.ui
   GUI/Qt/Windows/DeepLearningServerPanel.ui
+  GUI/Qt/Windows/I2IRunDialog.ui
   GUI/Qt/Windows/DropActionDialog.ui
   GUI/Qt/Windows/ImageIODialog.ui
   GUI/Qt/Windows/ImageIOWizard/OverlayRolePage.ui
@@ -1338,14 +1346,14 @@ ENDFUNCTION()
 
 
 # Define the main SNAP executable
-SET(SNAP_BUNDLE_NAME ITK-SNAP)
+SET(SNAP_BUNDLE_NAME LaTIM-SNAP)
 
 # Configure the executable's sources and libraries
 qt_add_executable(${SNAP_BUNDLE_NAME} WIN32 ${SNAP_MAIN_SRC})
 TARGET_LINK_LIBRARIES(${SNAP_BUNDLE_NAME} PRIVATE ${SNAP_INTERNAL_LIBS} ${SNAP_EXTERNAL_LIBS})
 TARGET_INCLUDE_DIRECTORIES(${SNAP_BUNDLE_NAME} PUBLIC ${SNAP_INCLUDE_DIRS})
 set_target_properties(${SNAP_BUNDLE_NAME} PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
-snap_add_version_resource(${SNAP_BUNDLE_NAME} "ITK-SNAP")
+snap_add_version_resource(${SNAP_BUNDLE_NAME} "LaTIM-SNAP")
 
 # ITK-SNAP has no QML files: Qt6::Qml is only used for QJSEngine in the GUI test
 # engine. Without this, Qt runs qmlimportscanner over the whole source tree at the
