@@ -14,6 +14,13 @@ miss without help; verify before adding.
   `ghcr.io/vhxjaouen/latimsnap-base:latest` (see `Dockerfile`). The raw GitHub
   runner / host has no toolchain. Build is standard CMake + Ninja inside the
   container; repo is mounted at `/workspaces/latimsnap`.
+- The base image recipe is `Utilities/Docker/latimsnap-base/Dockerfile`
+  (Ubuntu 24.04 + **Qt 6.9.3** via aqtinstall + VTK 9.5.2 + ITK 5.4.0). ITK-SNAP
+  4.6.0 requires Qt ≥ 6.9.3, which Ubuntu 24.04's packages (6.4.2) do not
+  provide, hence the aqt Qt and the from-source VTK. Rebuild with:
+  `docker build -t latimsnap-base:6.9.3 Utilities/Docker/latimsnap-base &&
+   docker tag latimsnap-base:6.9.3 ghcr.io/vhxjaouen/latimsnap-base:latest`.
+  (The repo-root `Dockerfile` is the *dev* image: base + Python deps.)
 - Deploy flow (automated in `.github/workflows/deploy.yml`):
   1. build in Docker
   2. `linuxdeployqt -no-strip -bundle-non-qt-libs` on the `LaTIM-SNAP` binary
