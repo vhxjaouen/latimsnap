@@ -50,3 +50,56 @@ miss without help; verify before adding.
 - Executable target is `LaTIM-SNAP` (`SNAP_BUNDLE_NAME`).
 - Tests run via `ctest` (headless builds use `QT_QPA_PLATFORM=offscreen`/
   `xvfb-run`).
+
+## Upgrade to ITK-SNAP 4.6.0 (in progress)
+
+This fork is based on ITK-SNAP **4.4.0** (last upstream sync `afbb297a`,
+"Merge pyushkevich:master", Mar 2026). Upstream is now at **`v4.6.0`**
+(`85dd745`, Nov 2026). Goal: re-base onto 4.6.0 on branch **`latimsnap-4.6`**.
+
+**Key structural fact:** `afbb297a` is a *direct ancestor* of `v4.6.0`, so a
+fast-forward gives a pristine 4.6.0 tree with **zero conflicts**; our work is
+re-applied on top.
+
+### Strategy (chosen: clean re-base)
+0. `git remote add upstream https://github.com/pyushkevich/itksnap`; fetch
+   `v4.6.0`. **Base image must be bumped first** — 4.6.0 needs VTK 9.5.2 (and
+   possibly newer ITK); the current `latimsnap-base:latest` is older.
+1. `git checkout -b latimsnap-4.6 afbb297a && git merge --ff-only upstream/v4.6.0`.
+   Bump `SNAP_VERSION` to 4.6.0; fix `snap-4.4.0` → `snap-4.6.0` paths in
+   `deploy.yml` + docs.
+2. Re-apply our features as **ordered, separate commits** (not one merge):
+   - **G1 AI Assistant** `666f25af`, `2d60e1ee`, `57fe0219` — new
+     `OllamaQAWidget.*`; wiring in `MainImageWindow.*`, `CMakeLists.txt`,
+     `CMake/standalone.cmake` (Qt6::Network); touches `SSHTunnelWorkerThread.cxx`
+     (upstream rewrote SSH — semantic review).
+   - **G2 greedy registration** `462fea47`, `7780df45` — `RegistrationModel.*`,
+     `RegistrationDialog.*`, `ImageWrapper.*`, `ImageWrapperBase.h`, greedy submodule.
+   - **G3 I2I** `299887f8`…`70924ef4` — `ImageToImageModel.*`, `I2IRunDialog.*`,
+     DLS plumbing, `Python/latimsnap_i2i/**`, `Submodules/cbctdenoise/**`,
+     `bin/i2i-server`.
+   - **G4 DLS docs/config** `22e6667a`, `61489137`, `ddda719f`.
+   - **G5 crash fix** `460edd4c` — likely superseded by upstream's new progress
+     API; re-express or drop.
+   - **G6 Rebrand** `1f335826` — replaced by a final scripted pass (step 4).
+3. Hand-merge the substantive areas (27 conflicted files total; ~16 mechanical):
+   - `Logic/WorkspaceAPI/RESTClient.{h,cxx}` — upstream rewrote the progress
+     callback (`void(*)(void*,double)` → `bool(*)(void*,size_t,size_t)`,
+     cancelable) + printf-vuln fix. **`RESTClient.cxx` auto-merges textually but
+     is semantically broken — must be reviewed and compiled.**
+   - `GUI/Model/DeepLearningSegmentationModel.{cxx,h}` (SAM2/grid/session vs our I2I).
+   - `GUI/Qt/Windows/MainImageWindow.{cxx,ui}` (AI dock + I2I vs Window menu/links).
+   - `Logic/ImageWrapper/ImageWrapper.cxx`.
+   - Submodules: `c3d` (`d4d9636` vs `2d131a6`) and `greedy` (`2d5dfa1` vs
+     `d5a8475`) — re-apply our greedy patch on upstream greedy.
+4. **Rebrand as a final pass**: script `ITK-SNAP → LaTIM-SNAP` over the whole
+   4.6.0 tree (~937 new upstream occurrences, mostly the new fr/ja/pt-BR `.ts`,
+   docs, `main.cxx`, `CMakeLists.txt`, `Info.plist`, `version.rc.in`). Keep the
+   workspace tag `ITK-SNAP Annotation File` for .itksnap compat.
+5. Verify: Docker build, `ctest` (4.6.0 adds many tests), then smoke-test AI
+   Assistant / greedy registration / I2I / rebranded UI. Rebuild bundle, rclone.
+
+### Gotchas for this upgrade
+- git-clean ≠ correct: auto-merged files (especially `RESTClient.cxx`,
+  `SSHTunnelWorkerThread.cxx`) can be semantically broken — compile + test.
+- I2I must adapt to upstream's new DLS protocol (server 0.1.6) and REST API.
