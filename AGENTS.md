@@ -142,11 +142,28 @@ BUILD ENVIRONMENT (done):
   dls_utility` that collided with upstream's local helpers.
 
 FOLLOW-UPS:
-- Run `ctest` (Logic + GUI under `xvfb-run`) and smoke-test AI Assistant,
-  greedy registration, I2I, rebrand.
+- Investigate why the GUI tests stall under `xvfb-run` (Logic tests pass).
 - Verify our `RegistrationModel`/`ImageWrapper` deformation code against the
   bumped greedy `d5a8475` API.
 - Adapt I2I to upstream's new DLS plumbing (server 0.1.6) and REST API.
 - Attribution: add "fork of ITK-SNAP" note in `credits.html` and check
   `components.html`/README wording.
-- Promote `latimsnap-4.6` to the fork's default branch once validated.
+- Push the new base image to ghcr so CI works, then promote `latimsnap-4.6`
+  to the fork's default branch once validated.
+
+STATUS (2026-12-03):
+- Build: green (`[832/832]`), LaTIM-SNAP links and runs.
+- Tests: **Logic 38/38 pass** (`ctest -I 1,38`, headless). **GUI tests do not
+  run** — under `xvfb-run` they stall before starting (a single GUI test also
+  exceeded a 4-minute cap); needs investigation (Qt 6.9 xcb plugin / harness).
+- Bundle: `scripts/bundle_linux.sh` (run inside the base image) produces
+  `LaTIM-SNAP-current.tar.gz` (~428 MB: Qt 6.9.3 + VTK 9.5 + ITK 5.4 libs, the
+  binary, and the vendored Python DL packages incl. the 11 I2I models).
+  Verified it runs on a host **without Docker** (`ldd` clean). Uploaded to
+  `pcloud:TEMP` (replacing the 2026-08-13 build).
+- Base image push: **`docker push ghcr.io/vhxjaouen/latimsnap-base:latest`
+  is denied** with the current creds, so CI (`deploy.yml`, manual dispatch)
+  would still pull the OLD Qt 6.4.2 image. Push the new image (or grant the
+  token package:write) before relying on CI.
+- Not yet smoke-tested at runtime: AI Assistant, greedy registration, I2I
+  transfer, 3D view.
