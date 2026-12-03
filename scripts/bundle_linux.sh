@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#
+# Package a self-contained LaTIM-SNAP Linux bundle into
+#   LaTIM-SNAP-current.tar.gz
+# (binary + Qt/ITK/VTK libraries + plugins + the vendored Python DL-server
+# packages), runnable on a Linux x86-64 host WITHOUT the build image.
+#
+# This mirrors the "Package self-contained bundle" step of
+# .github/workflows/deploy.yml and must be run INSIDE the base image
+# (latimsnap-base), because it needs the Qt/VTK/ITK toolchain and linuxdeployqt.
+#
+# Typical use from the host:
+#   docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+#     latimsnap-base:6.9.3 bash scripts/bundle_linux.sh
+#
+# Env:
+#   BUILD_DIR   build dir (default: build) - configured & built here
+#   SKIP_BUILD  1 to reuse an existing $BUILD_DIR (default: 0)
+#
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+REPO="$PWD"
+BUILD_DIR="${BUILD_DIR:-build}"
+SKIP_BUILD="${SKIP_BUILD:-0}"
+
+# --- Derive the SNAP version from CMakeLists.txt (avoid hardcoding) ---------
+SNAP_MAJOR=$(sed -n 's/^SET(SNAP_VERSION_MAJOR[[:space:]]\+\([0-9]\+\)).*/\1/p' CMakeLists.txt)
+SNAP_MINOR=$(sed -n 's/^SET(SNAP_VERSION_MINOR[[:space:]]\+\([0-9]\+\)).*/\1/p' CMakeLists.txt)
+SNAP_PATCH=$(sed -n 's/^SET(SNAP_VERSION_PATCH[[:space:]]\+\([0-9]\+\)).*/\1/p' CMakeLists.txt)
+SNAP_FULL="${SNAP_MAJOR}.${SNAP_MINOR}.${SNAP_PATCH}"
+echo ">> packaging LaTIM-SNAP ${SNAP_FULL} (build dir: ${BUILD_DIR})"
+
+# --- 1. Configure + build ---------------------------------------------------
+if [ "${SKIP_BUILD}" != "1" ]; then
+  cmake -S . -B "${BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build "${BUILD_DIR}" --parallel
+fi
+
+BUNDLE_ROOT="${REPO}/${BUILD_DIR}/bundle"
+SNAP_SHARE="${BUNDLE_ROOT}/usr/local/lib/snap-${SNAP_FULL}"
+SNAP_EXE="${SNAP_SHARE}/LaTIM-SNAP"
+
+# --- 2. Install into the bundle tree ---------------------------------------
+rm -rf "${BUNDLE_ROOT}"
+DESTDIR="${BUNDLE_ROOT}" cmake --install "${BUILD_DIR}"
+[ -x "${SNAP_EXE}" ] || { echo "!! expected binary at ${SNAP_EXE}"; exit 1; }
+
+# --- 3. Ship the vendored Python DL-server packages ------------------------
+mkdir -p "${SNAP_SHARE}/share/latimsnap-i2i"
+cp -r Python/latimsnap_i2i/. "${SNAP_SHARE}/share/latimsnap-i2i/"
+cp -r Submodules/cbctdenoise  "${SNAP_SHARE}/share/cbctdenoise"
+
+# --- 4. linuxdeployqt (bundle Qt + non-Qt libs, patch RPATH to $ORIGIN) ----
+QMAKE="${QMAKE:-$(command -v qmake6 || true)}"
+if [ -z "${QMAKE}" ] && [ -x /opt/Qt/current/bin/qmake6 ]; then
+  QMAKE=/opt/Qt/current/bin/qmake6
+fi
+[ -n "${QMAKE}" ] || { echo "!! qmake6 not found; set QMAKE="; exit 1; }
+echo ">> using qmake: ${QMAKE}"
+
+if [ ! -d "${REPO}/squashfs-root" ]; then
+  if [ ! -f "${REPO}/linuxdeployqt" ]; then
+    wget -c -nv \
+      https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage \
+      -O "${REPO}/linuxdeployqt"
+    chmod a+x "${REPO}/linuxdeployqt"
+  fi
+  ( cd "${REPO}" && ./linuxdeployqt --appimage-extract >/dev/null )
+fi
+
+"${REPO}/squashfs-root/AppRun" "${SNAP_EXE}" \
+  "-qmake=${QMAKE}" \
+  -bundle-non-qt-libs \
+  -unsupported-allow-new-glibc
+
+# --- 5. Tar it --------------------------------------------------------------
+OUT="${REPO}/LaTIM-SNAP-current.tar.gz"
+rm -f "${OUT}"
+tar -czf "${OUT}" -C "${BUNDLE_ROOT}/usr/local/lib" "snap-${SNAP_FULL}"
+echo ">> wrote ${OUT} ($(du -h "${OUT}" | cut -f1))"
+echo ">> extract and run:  tar xzf LaTIM-SNAP-current.tar.gz && ./snap-${SNAP_FULL}/LaTIM-SNAP"

@@ -158,4 +158,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1-mesa-dri \
     && rm -rf /var/lib/apt/lists/*
 
+# Packaging tools for the linuxdeployqt bundle step (scripts/bundle_linux.sh,
+# .github/workflows/deploy.yml).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        patchelf \
+        desktop-file-utils \
+        file \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspaces/latimsnap

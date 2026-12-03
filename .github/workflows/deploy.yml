@@ -80,7 +80,7 @@ jobs:
               # 3. Bundle Qt + ITK + VTK shared libs and plugins, patch RPATH to \$ORIGIN
               ./squashfs-root/AppRun \
                 build/bundle/usr/local/lib/snap-4.6.0/LaTIM-SNAP \
-                -qmake=/usr/bin/qmake6 \
+                -qmake=/opt/Qt/current/bin/qmake6 \
                 -bundle-non-qt-libs \
                 -unsupported-allow-new-glibc
 
