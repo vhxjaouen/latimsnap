@@ -199,3 +199,57 @@ BUNDLE RUNTIME (fixed 2026-12-03):
   context on any path (GLX core/ES2 or NVIDIA EGL); software GL is used. 2D is
   unaffected; the 3D view is slower. Hardware GL with 4.4.0 worked because
   Qt 6.4 did not use the RHI backing store.
+
+## I2I / DL-server: current state (2026-12-03, branch `latimsnap-4.6`)
+
+### Architecture (after redesign)
+- The **Image-to-Image dialog owns its server**: `GUI/Qt/Windows/I2IRunDialog.*`
+  has a "Server" group (status line, **Start I2I server**, **Stop**, **Set up ...**).
+  It selects/creates the a*Image-to-Image* server entry
+  (`DeepLearningSegmentationModel::FindOrAddLocalServer(TASK_IMAGE_TO_IMAGE, venv)`)
+  so it never talks to the segmentation server. `Run` auto-starts it if needed.
+- The app starts the local server via `QtLocalDeepLearningServerDelegate`
+  (`<venv>/bin/python -m latimsnap_i2i|itksnap_dls --port <random>`), and now
+  exports `LD_LIBRARY_PATH` = the venv's `nvidia/*/lib` dirs (so CUDA works).
+- "Set up ..." (`I2IRunDialog::RunServerSetup`) creates the venv if needed and
+  `pip install`s the package **bundled in the app** (`share/latimsnap-i2i`)
+  plus `onnxruntime-gpu` + the cu13 nvidia wheels (curand, cublas, cudnn-cu13,
+  cufft, cusolver, cusparse, cuda-runtime, nvjitlink, cusparselt-cu13).
+  Without those wheels the CUDA provider fails (`libcurand.so.10` missing) and
+  inference silently falls back to CPU.
+- Guides/paths: `docs/I2I_USERGUIDE.md` (also **Help ▸ Deep-Learning Servers
+  (I2I) Guide**), `WHERE-ARE-MY-THINGS.md`, `run-i2i-server.sh`, `bin/i2i-server`.
+
+### Bugs fixed today (all committed)
+- **Null-function-pointer crash** (`ip=0`): `RESTClient::RemoveProgressCallback()`
+  did not disarm curl, so a later request re-invoked the old (now null) callback
+  → crash in `ImageToImageModel::StartTransfer`. Fixed in `RESTClient.cxx`
+  (sets `CURLOPT_NOPROGRESS=1` + nulls XFERINFO fn/data). Also added the missing
+  `RemoveProgressCallback()` after the DLS upload.
+- **CPU-only inference** (103 s vs 6.1 s): see the GPU wheels above + the
+  delegate's `LD_LIBRARY_PATH`.
+- Bundle: `libxkbcommon*`/`libxcb-glx` excluded (host/container ABI mix → SEGV);
+  Wayland plugins bundled; `scripts/LaTIM-SNAP.sh` launcher defaults to software
+  GL (Qt 6.9 RHI cannot make a HW GL context with the NVIDIA driver under
+  Wayland here; use an Xorg session for HW GL).
+- Py: `models/*.onnx` added to `package-data`; CBCT→CT ONNX models ships in the
+  bundle; the duplicate copy under `cbctdenoise/specs/` is trimmed.
+
+### OPEN ISSUE (next): pressing **Run** stalls the window, dialog progress 0%
+- Symptom: GUI freezes ("not responding"), the dialog's progress bar sticks at 0%.
+- `ImageToImageModel::StartTransfer` is called **synchronously on the GUI
+  thread** and does `start_session` → upload (large, gz) → `run_transfer` before
+  the 400 ms poll timer starts. So the whole dialog shows 0% and the window is
+  blocked for the duration of the upload/start. (The server itself answered
+  progress polls fine - max gap 0.3 s - in an HTTP test, so the server is not
+  obviously the culprit.)
+- **Next diagnostic step**: temporarily instrument `StartTransfer` /
+  `EnsureSessionAndUpload` and `I2IRunDialog::on_btnRun_clicked` with
+  `qWarning()` timings around: pipeline `src->Update()`, `gzipDeflate`,
+  `PostMultipart` (start_session + upload_raw), and the `run_transfer` GET,
+  then reproduce and see which phase blocks. (An env-gated auto-drive hook -
+  `qEnvironmentVariableIsSet("LATIMSNAP_I2I_DEBUG")` opening the dialog and
+  calling a `DebugDrive()` method - was used once and removed; re-add for repro.)
+- **Likely fix**: move the start (session+upload+start job) off the GUI thread
+  (worker thread / QtConcurrent), and/or give the REST client connect/transfer
+  timeouts so a hung request can never freeze the GUI.
