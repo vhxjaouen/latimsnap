@@ -98,6 +98,25 @@ done
 # --- 4c. Launcher (see scripts/LaTIM-SNAP.sh for why) ----------------------
 install -m 0755 "${REPO}/scripts/LaTIM-SNAP.sh" "${SNAP_SHARE}/LaTIM-SNAP.sh"
 
+# --- 4d. Wayland platform plugins ------------------------------------------
+# linuxdeployqt only bundles libqxcb, so on a Wayland session Qt falls back to
+# XWayland (xcb). The native Wayland path uses EGL and is the one that gives
+# hardware GL on Wayland + NVIDIA. Ship the Wayland plugins (their libwayland
+# deps come from the host).
+QP=/opt/Qt/current/plugins
+if [ -d "${QP}/platforms" ]; then
+  cp -f "${QP}/platforms/libqwayland-egl.so" \
+        "${QP}/platforms/libqwayland-generic.so" \
+        "${SNAP_SHARE}/plugins/platforms/" 2>/dev/null || true
+  for d in wayland-shell-integration wayland-decoration-client \
+           wayland-graphics-integration-client; do
+    [ -d "${QP}/${d}" ] && cp -r "${QP}/${d}" "${SNAP_SHARE}/plugins/" 2>/dev/null || true
+  done
+  # Qt's Wayland client libraries (the plugins link these; the host's would be
+  # a different Qt version).
+  cp -f /opt/Qt/current/lib/libQt6Wayland*.so.6 "${SNAP_SHARE}/lib/" 2>/dev/null || true
+fi
+
 # --- 5. Tar it --------------------------------------------------------------
 OUT="${REPO}/LaTIM-SNAP-current.tar.gz"
 rm -f "${OUT}"
