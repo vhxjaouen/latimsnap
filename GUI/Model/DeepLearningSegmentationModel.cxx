@@ -533,6 +533,35 @@ DeepLearningSegmentationModel::StartLocalServerIfNeeded()
   }
 }
 
+int
+DeepLearningSegmentationModel::FindOrAddLocalServer(int task_type,
+                                                    const std::string &default_venv_path)
+{
+  // Reuse an existing local entry for this task, if any
+  for(int i = 0; i < (int) m_ServerProperties.size(); i++)
+    {
+    auto *p = m_ServerProperties[i].GetPointer();
+    if(p && !p->GetRemoteConnection() && p->GetTaskType() == task_type)
+      {
+      this->SetServer(i);
+      return i;
+      }
+    }
+
+  // Otherwise create a sensible default local entry
+  SmartPtr<DeepLearningServerPropertiesModel> p = DeepLearningServerPropertiesModel::New();
+  p->SetTaskType(task_type);
+  p->SetRemoteConnection(false);
+  p->SetNickname(task_type == DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE
+                   ? "Local server (image-to-image)"
+                   : "Local server (segmentation)");
+  if(!default_venv_path.empty())
+    p->SetLocalPythonVEnvPath(default_venv_path);
+
+  this->UpdateServerProperties(p, true);   // appends and selects it
+  return (int) m_ServerProperties.size() - 1;
+}
+
 // Parse the numeric parts of a version string, e.g., "0.1.4" -> {0, 1, 4}.
 // Trailing non-digits in a part are ignored, and parsing stops at the first
 // part that does not start with a digit, so that development and pre-release

@@ -223,6 +223,15 @@ public:
    *   -1: failed to start server
    */
   virtual int StartServerIfNeeded(DeepLearningServerPropertiesModel *properties) = 0;
+
+  /** Stop the local server, if one is running. */
+  virtual void StopServer() {}
+
+  /** Is a local server process currently running? */
+  virtual bool IsServerRunning() const { return false; }
+
+  /** Port the running local server listens on, or -1 if not running. */
+  virtual int GetServerPort() const { return -1; }
 };
 
 
@@ -316,6 +325,14 @@ public:
    * the process to run that server
    */
   void StartLocalServerIfNeeded();
+
+  /**
+   * Select an existing local (non-remote) server entry for the given task type,
+   * or create a default one and select it. Used by the "start local server"
+   * shortcut in the Deep Learning panel. ``default_venv_path`` is used only when
+   * a new entry is created. Returns the index of the selected server.
+   */
+  int FindOrAddLocalServer(int task_type, const std::string &default_venv_path);
 
   /**
    * Everything a status check needs to know about the current server. It is

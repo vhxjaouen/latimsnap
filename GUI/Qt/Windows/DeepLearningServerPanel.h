@@ -59,6 +59,19 @@ private slots:
 
   void on_btnReconnect_clicked();
 
+  void on_btnLocalStart_clicked();
+  void on_btnLocalStop_clicked();
+  void on_btnLocalSetup_clicked();
+
+  /** Refresh the "local server" status line from the delegate state. */
+  void UpdateLocalServerStatus();
+
+  /** Task type chosen in the local-server combo (image-to-image / segmentation). */
+  int GetLocalTaskTypeFromCombo() const;
+
+  /** Default Python venv directory for a local server. */
+  QString GetDefaultLocalVEnvPath() const;
+
 signals:
 
   void launchSSHTunnel();

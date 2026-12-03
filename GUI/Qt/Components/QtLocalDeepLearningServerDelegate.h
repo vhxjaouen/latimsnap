@@ -16,6 +16,18 @@ public:
 
   virtual int StartServerIfNeeded(DeepLearningServerPropertiesModel *properties) override;
 
+  virtual void StopServer() override;
+
+  virtual bool IsServerRunning() const override;
+
+  virtual int GetServerPort() const override;
+
+signals:
+
+  /** Emitted when the local server process starts, stops or fails, so that the
+   * UI can refresh its status display. */
+  void ServerStateChanged();
+
 private slots:
   void onStarted();
   void onFinished(int exitCode, QProcess::ExitStatus status);

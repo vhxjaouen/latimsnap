@@ -91,6 +91,11 @@ QtLocalDeepLearningServerDelegate::StartServerIfNeeded(DeepLearningServerPropert
       args << "-k";
     m_Process->start(venvPython, args);
 
+    // Remember what we started, so repeated Start calls reuse this process and
+    // the UI can report the port.
+    m_CurrentProcessHash = properties->GetHash();
+    m_CurrentProcessPort = port;
+
     // Show the text output
     m_OutputWidget->clear();
     m_OutputWidget->show();
@@ -106,6 +111,8 @@ QtLocalDeepLearningServerDelegate::StartServerIfNeeded(DeepLearningServerPropert
       terminateProcess(m_Process);
       m_Process = nullptr;
     }
+    m_CurrentProcessHash.clear();
+    m_CurrentProcessPort = -1;
 
     // Hide the text output
     m_OutputWidget->hide();
@@ -127,7 +134,33 @@ QtLocalDeepLearningServerDelegate::onStarted()
     m_OutputWidget->appendPlainText(
       QString("Running %1 %2\n").arg(process->program(), process->arguments().join(" ")));
     m_OutputWidget->appendPlainText("---------------------------------------\n");
+    emit ServerStateChanged();
   }
+}
+
+void
+QtLocalDeepLearningServerDelegate::StopServer()
+{
+  if(m_Process)
+  {
+    terminateProcess(m_Process);
+    m_Process = nullptr;
+  }
+  m_CurrentProcessHash.clear();
+  m_CurrentProcessPort = -1;
+  emit ServerStateChanged();
+}
+
+bool
+QtLocalDeepLearningServerDelegate::IsServerRunning() const
+{
+  return m_Process != nullptr && m_Process->state() != QProcess::NotRunning;
+}
+
+int
+QtLocalDeepLearningServerDelegate::GetServerPort() const
+{
+  return IsServerRunning() ? m_CurrentProcessPort : -1;
 }
 
 void
@@ -137,6 +170,12 @@ QtLocalDeepLearningServerDelegate::onFinished(int exitCode, QProcess::ExitStatus
   if(process)
   {
     m_OutputWidget->appendPlainText(QString("Process finished with code %1\n").arg(exitCode));
+    if(process == m_Process)
+    {
+      m_CurrentProcessHash.clear();
+      m_CurrentProcessPort = -1;
+    }
+    emit ServerStateChanged();
   }
 }
 

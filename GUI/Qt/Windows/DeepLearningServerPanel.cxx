@@ -11,6 +11,7 @@
 #include "IRISApplication.h"
 #include <QtConcurrent>
 #include <QtCore>
+#include <QStandardPaths>
 
 #include <QTcpSocket>
 #include <QTcpServer>
@@ -84,6 +85,13 @@ DeepLearningServerPanel::DeepLearningServerPanel(QWidget *parent)
   ui->setupUi(this);
 
   m_LocalDeepLearningServerDelegate = new QtLocalDeepLearningServerDelegate(this, ui->txtEditServerLog);
+
+  // Reflect local server start/stop in the panel
+  connect(m_LocalDeepLearningServerDelegate,
+          &QtLocalDeepLearningServerDelegate::ServerStateChanged,
+          this,
+          &DeepLearningServerPanel::UpdateLocalServerStatus);
+  UpdateLocalServerStatus();
 
   // Update check timer
   m_StatusCheckTimer = new QTimer(this);
@@ -384,4 +392,105 @@ void
 DeepLearningServerPanel::on_btnReconnect_clicked()
 {
   this->resetConnection();
+}
+
+void
+DeepLearningServerPanel::UpdateLocalServerStatus()
+{
+  if (!m_LocalDeepLearningServerDelegate)
+    return;
+
+  const bool running = m_LocalDeepLearningServerDelegate->IsServerRunning();
+  const int port = m_LocalDeepLearningServerDelegate->GetServerPort();
+
+  if (running)
+    {
+    ui->lblLocalStatus->setText(
+      port > 0 ? QString("Local server: running on 127.0.0.1:%1").arg(port)
+               : QString("Local server: running"));
+    }
+  else
+    {
+    ui->lblLocalStatus->setText("Local server: stopped");
+    }
+
+  ui->btnLocalStop->setEnabled(running);
+}
+
+int
+DeepLearningServerPanel::GetLocalTaskTypeFromCombo() const
+{
+  // Combo order: 0 = Image-to-Image, 1 = Segmentation
+  return ui->inLocalTask->currentIndex() == 1
+           ? DeepLearningServerPropertiesModel::TASK_SEGMENTATION
+           : DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE;
+}
+
+QString
+DeepLearningServerPanel::GetDefaultLocalVEnvPath() const
+{
+  // Same default as the server editor uses
+  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/dls_venv";
+}
+
+void
+DeepLearningServerPanel::on_btnLocalStart_clicked()
+{
+  if (!m_Model)
+    return;
+
+  // Select (or create) a local server entry for the chosen task
+  m_Model->FindOrAddLocalServer(GetLocalTaskTypeFromCombo(),
+                                GetDefaultLocalVEnvPath().toStdString());
+
+  // Where is this server's Python environment?
+  auto *props = m_Model->GetServerProperties();
+  const QString venv = props ? QString::fromStdString(props->GetLocalPythonVEnvPath())
+                             : GetDefaultLocalVEnvPath();
+  QString py = QDir(venv).filePath(
+#if defined(Q_OS_WIN)
+      "Scripts/python.exe"
+#else
+      "bin/python"
+#endif
+  );
+
+  if (!QFileInfo::exists(py))
+    {
+    QMessageBox::information(
+        this, "Local server",
+        QString("No Python environment found at:\n%1\n\n"
+                "Click OK to set it up (this creates the environment and installs "
+                "the server packages).").arg(venv));
+    on_btnLocalSetup_clicked();
+    return;
+    }
+
+  // Make it active and connect - this starts the local server process
+  m_Model->SetIsActive(true);
+  ui->lblLocalStatus->setText("Local server: starting ...");
+  resetConnection();
+  UpdateLocalServerStatus();
+}
+
+void
+DeepLearningServerPanel::on_btnLocalStop_clicked()
+{
+  if (m_LocalDeepLearningServerDelegate)
+    m_LocalDeepLearningServerDelegate->StopServer();
+  UpdateLocalServerStatus();
+}
+
+void
+DeepLearningServerPanel::on_btnLocalSetup_clicked()
+{
+  if (!m_Model)
+    return;
+
+  // Make sure there is a local entry for the chosen task, then open the editor
+  // so the user can press "Setup Python Packages ..." (creates the venv and
+  // installs the server packages).
+  m_Model->FindOrAddLocalServer(GetLocalTaskTypeFromCombo(),
+                                GetDefaultLocalVEnvPath().toStdString());
+  on_btnEdit_clicked();
 }
