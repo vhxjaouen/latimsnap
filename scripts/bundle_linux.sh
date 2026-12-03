@@ -51,6 +51,15 @@ mkdir -p "${SNAP_SHARE}/share/latimsnap-i2i"
 cp -r Python/latimsnap_i2i/. "${SNAP_SHARE}/share/latimsnap-i2i/"
 cp -r Submodules/cbctdenoise  "${SNAP_SHARE}/share/cbctdenoise"
 
+# The I2I server loads model cards from share/latimsnap-i2i/.../models, so the
+# exported .onnx under the research package's specs/ would be a second copy of
+# ~270 MB; drop it. Also strip python caches. (Keeps the bundle ~430 MB instead
+# of ~675 MB.)
+rm -f "${SNAP_SHARE}/share/cbctdenoise/specs/"*.onnx
+rm -rf "${SNAP_SHARE}/share/cbctdenoise/.pytest_cache" \
+       "${SNAP_SHARE}/share/latimsnap-i2i/.pytest_cache"
+find "${SNAP_SHARE}" -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+
 # --- 4. linuxdeployqt (bundle Qt + non-Qt libs, patch RPATH to $ORIGIN) ----
 QMAKE="${QMAKE:-$(command -v qmake6 || true)}"
 if [ -z "${QMAKE}" ] && [ -x /opt/Qt/current/bin/qmake6 ]; then
