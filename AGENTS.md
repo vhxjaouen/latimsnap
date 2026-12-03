@@ -167,3 +167,20 @@ STATUS (2026-12-03):
   token package:write) before relying on CI.
 - Not yet smoke-tested at runtime: AI Assistant, greedy registration, I2I
   transfer, 3D view.
+
+BUNDLE RUNTIME (fixed 2026-12-03):
+- The bundle crashed / showed a black window on a modern host (Ubuntu 26.04,
+  Wayland/XWayland, NVIDIA). Two causes, both fixed in `bundle_linux.sh`:
+  1. `libxkbcommon*`/`libxcb-glx` were bundled from the build container
+     (Ubuntu 24.04) but mixed with the host's newer X/glvnd stack -> SEGV in
+     `libxkbcommon`. Now excluded (use the host's).
+  2. Qt 6.9's RHI/GL context creation fails with the NVIDIA driver here ->
+     black window. `scripts/LaTIM-SNAP.sh` (installed into the bundle as the
+     recommended entry point) defaults to Mesa/llvmpipe software GL; set
+     `SNAP_GL_HARDWARE=1` to use the native driver (works under an Xorg session).
+- The Qt Wayland platform plugins + Qt Wayland client libs are now bundled
+  (`libqwayland-*`, `libQt6WaylandClient`), else Qt fell back to XWayland.
+- Observed limitation: on this machine Qt 6.9 cannot create a hardware GL
+  context on any path (GLX core/ES2 or NVIDIA EGL); software GL is used. 2D is
+  unaffected; the 3D view is slower. Hardware GL with 4.4.0 worked because
+  Qt 6.4 did not use the RHI backing store.
