@@ -28,4 +28,4 @@ torch = ["torch>=2.0"]
 packages = ["latimsnap_i2i"]
 
 [tool.setuptools.package-data]
-latimsnap_i2i = ["py.typed", "models/*.json"]
+latimsnap_i2i = ["py.typed", "models/*.json", "models/*.onnx"]

@@ -562,6 +562,27 @@ DeepLearningSegmentationModel::FindOrAddLocalServer(int task_type,
   return (int) m_ServerProperties.size() - 1;
 }
 
+void
+DeepLearningSegmentationModel::StopLocalServer()
+{
+  if(m_LocalServerDelegate)
+    m_LocalServerDelegate->StopServer();
+  m_LocalPortNumber = -1;
+  this->SetLocalServerStatus(dls_model::LocalServerStatus());
+}
+
+bool
+DeepLearningSegmentationModel::IsLocalServerRunning() const
+{
+  return m_LocalServerDelegate != nullptr && m_LocalServerDelegate->IsServerRunning();
+}
+
+int
+DeepLearningSegmentationModel::GetLocalServerPort() const
+{
+  return m_LocalServerDelegate ? m_LocalServerDelegate->GetServerPort() : -1;
+}
+
 // Parse the numeric parts of a version string, e.g., "0.1.4" -> {0, 1, 4}.
 // Trailing non-digits in a part are ignored, and parsing stops at the first
 // part that does not start with a digit, so that development and pre-release

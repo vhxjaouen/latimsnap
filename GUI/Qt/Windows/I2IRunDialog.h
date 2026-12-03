@@ -8,6 +8,7 @@
 
 class GlobalUIModel;
 class ImageToImageModel;
+class DeepLearningSegmentationModel;
 class QTimer;
 
 namespace Ui
@@ -31,6 +32,10 @@ public:
 private slots:
   void on_btnRun_clicked();
   void on_btnRefreshModels_clicked();
+  void on_btnServerStart_clicked();
+  void on_btnServerStop_clicked();
+  void on_btnServerSetup_clicked();
+  void RefreshServerStatus();
   void onPoll();
   void on_buttonBox_rejected();
 
@@ -43,10 +48,30 @@ private:
   void SetBusy(bool busy);
   void ShowError(const QString &message);
 
+  /** The deep-learning (I2I/segmentation) server model, or null. */
+  DeepLearningSegmentationModel *GetDLSModel() const;
+
+  /** Default Python venv directory used for the local I2I server. */
+  QString GetDefaultVEnvPath() const;
+
+  /**
+   * Make sure the Image-to-Image local server entry exists and is the active
+   * server, so that this dialog always talks to an I2I server (never the
+   * segmentation one). Returns true if a local entry is available.
+   */
+  bool EnsureI2IServerSelected();
+
+  /** Path of the Python interpreter inside the local I2I venv. */
+  QString GetVEnvPython() const;
+
+  /** Run "pip install" of the bundled I2I server into the venv, with a log. */
+  void RunServerSetup();
+
   Ui::I2IRunDialog *ui;
   ImageToImageModel *m_Model;
   GlobalUIModel *m_ParentModel;
   QTimer *m_PollTimer;
+  QTimer *m_ServerStatusTimer;
 
   QString m_ActiveModelId;
 };

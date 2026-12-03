@@ -335,6 +335,18 @@ public:
   int FindOrAddLocalServer(int task_type, const std::string &default_venv_path);
 
   /**
+   * Stop the local server process, if one is running. Safe to call when no
+   * server is running.
+   */
+  void StopLocalServer();
+
+  /** True if a local server process is currently running. */
+  bool IsLocalServerRunning() const;
+
+  /** Port of the running local server, or -1 if none is running. */
+  int GetLocalServerPort() const;
+
+  /**
    * Everything a status check needs to know about the current server. It is
    * captured on the GUI thread by GetStatusCheckRequest(), so that the status
    * check itself never reads model state that the GUI thread may be changing

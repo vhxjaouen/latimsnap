@@ -6,12 +6,24 @@
 #include "IRISApplication.h"
 #include "GenericImageData.h"
 #include "ImageWrapperBase.h"
+#include "DeepLearningSegmentationModel.h"
 
 #include <QTimer>
 #include <QMessageBox>
 #include <QComboBox>
 #include <QPushButton>
 #include <QVariant>
+#include <QStandardPaths>
+#include <QProcess>
+#include <QDir>
+#include <QFileInfo>
+#include <QPlainTextEdit>
+#include <QDialogButtonBox>
+#include <QVBoxLayout>
+#include <QLabel>
+#include <QCoreApplication>
+#include <functional>
+#include <memory>
 
 I2IRunDialog::I2IRunDialog(ImageToImageModel *i2iModel, GlobalUIModel *parentModel, QWidget *parent)
   : QDialog(parent), ui(new Ui::I2IRunDialog), m_Model(i2iModel), m_ParentModel(parentModel)
@@ -21,6 +33,20 @@ I2IRunDialog::I2IRunDialog(ImageToImageModel *i2iModel, GlobalUIModel *parentMod
   m_PollTimer = new QTimer(this);
   m_PollTimer->setInterval(400);
   connect(m_PollTimer, &QTimer::timeout, this, &I2IRunDialog::onPoll);
+
+  // Local-server status refresh
+  m_ServerStatusTimer = new QTimer(this);
+  m_ServerStatusTimer->setInterval(1000);
+  connect(m_ServerStatusTimer, &QTimer::timeout, this, &I2IRunDialog::RefreshServerStatus);
+  connect(ui->btnServerStart, &QPushButton::clicked, this, &I2IRunDialog::on_btnServerStart_clicked);
+  connect(ui->btnServerStop, &QPushButton::clicked, this, &I2IRunDialog::on_btnServerStop_clicked);
+  connect(ui->btnServerSetup, &QPushButton::clicked, this, &I2IRunDialog::on_btnServerSetup_clicked);
+
+  // Make sure this dialog always uses an Image-to-Image server (never the
+  // segmentation one), then show its status.
+  EnsureI2IServerSelected();
+  RefreshServerStatus();
+  m_ServerStatusTimer->start();
 
   PopulateLayers();
   PopulateModels();
@@ -33,7 +59,223 @@ I2IRunDialog::I2IRunDialog(ImageToImageModel *i2iModel, GlobalUIModel *parentMod
 I2IRunDialog::~I2IRunDialog()
 {
   m_PollTimer->stop();
+  if(m_ServerStatusTimer)
+    m_ServerStatusTimer->stop();
   delete ui;
+}
+
+DeepLearningSegmentationModel *
+I2IRunDialog::GetDLSModel() const
+{
+  return m_ParentModel ? m_ParentModel->GetDeepLearningSegmentationModel() : nullptr;
+}
+
+QString
+I2IRunDialog::GetDefaultVEnvPath() const
+{
+  // Shared venv with the segmentation server (reuses torch etc.)
+  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/dls_venv";
+}
+
+QString
+I2IRunDialog::GetVEnvPython() const
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    return QString();
+  auto *props = dls->GetServerProperties();
+  QString venv = props ? QString::fromStdString(props->GetLocalPythonVEnvPath())
+                       : GetDefaultVEnvPath();
+  if(venv.isEmpty())
+    venv = GetDefaultVEnvPath();
+#if defined(Q_OS_WIN)
+  return QDir(venv).filePath("Scripts/python.exe");
+#else
+  return QDir(venv).filePath("bin/python");
+#endif
+}
+
+bool
+I2IRunDialog::EnsureI2IServerSelected()
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    return false;
+
+  // Select (or create) a LOCAL Image-to-Image server entry. FindOrAddLocalServer
+  // selects it, so GetActiveServerURL() now refers to an I2I server.
+  dls->FindOrAddLocalServer(
+      DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE,
+      GetDefaultVEnvPath().toStdString());
+  return true;
+}
+
+void
+I2IRunDialog::RefreshServerStatus()
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    {
+    ui->lblServerStatus->setText("Server: deep-learning server model unavailable");
+    ui->btnServerStart->setEnabled(false);
+    ui->btnServerStop->setEnabled(false);
+    return;
+    }
+
+  const bool running = dls->IsLocalServerRunning();
+  const int port = dls->GetLocalServerPort();
+  const bool have_venv = QFileInfo::exists(GetVEnvPython());
+
+  if(running && port > 0)
+    ui->lblServerStatus->setText(
+        QString("Server: running on 127.0.0.1:%1").arg(port));
+  else if(!have_venv)
+    ui->lblServerStatus->setText(
+        "Server: not set up - click 'Set up ...' to install the I2I server");
+  else
+    ui->lblServerStatus->setText("Server: stopped");
+
+  ui->btnServerStart->setEnabled(!running);
+  ui->btnServerStop->setEnabled(running);
+  ui->btnServerSetup->setEnabled(!running);
+}
+
+void
+I2IRunDialog::on_btnServerStart_clicked()
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    return;
+
+  EnsureI2IServerSelected();
+
+  if(!QFileInfo::exists(GetVEnvPython()))
+    {
+    QMessageBox::information(this, "Image-to-Image server",
+        "The I2I server is not installed yet. Click OK to install it now\n"
+        "(this downloads a few Python packages), or press 'Set up ...'.");
+    RunServerSetup();
+    return;
+    }
+
+  dls->SetIsActive(true);
+  dls->StartLocalServerIfNeeded();
+  RefreshServerStatus();
+  // Give the process a moment, then refresh the model list
+  QTimer::singleShot(1500, this, [this]{ PopulateModels(); RefreshServerStatus(); });
+}
+
+void
+I2IRunDialog::on_btnServerStop_clicked()
+{
+  auto *dls = GetDLSModel();
+  if(dls)
+    dls->StopLocalServer();
+  RefreshServerStatus();
+}
+
+void
+I2IRunDialog::on_btnServerSetup_clicked()
+{
+  RunServerSetup();
+}
+
+void
+I2IRunDialog::RunServerSetup()
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    return;
+
+  EnsureI2IServerSelected();
+
+  const QString venv = dls->GetServerProperties()
+      ? QString::fromStdString(dls->GetServerProperties()->GetLocalPythonVEnvPath())
+      : GetDefaultVEnvPath();
+  const QString venv_python = GetVEnvPython();
+
+  // The I2I server package shipped inside the app bundle
+  const QString pkg_dir =
+      QCoreApplication::applicationDirPath() + "/share/latimsnap-i2i";
+
+  if(!QFileInfo::exists(pkg_dir))
+    {
+    QMessageBox::warning(this, "Image-to-Image server",
+        QString("Could not find the bundled I2I server package at:\n%1").arg(pkg_dir));
+    return;
+    }
+
+  // Find a system Python to create the venv if needed
+  QString sys_python = QStandardPaths::findExecutable("python3");
+  if(sys_python.isEmpty())
+    sys_python = QStandardPaths::findExecutable("python");
+
+  // Build the steps to run
+  QStringList steps;
+  if(!QFileInfo::exists(venv_python))
+    {
+    if(sys_python.isEmpty())
+      {
+      QMessageBox::warning(this, "Image-to-Image server",
+          "No Python 3 interpreter found on this computer. Install Python 3 first.");
+      return;
+      }
+    steps << QString("\"%1\" -m venv \"%2\"").arg(sys_python, venv);
+    }
+  steps << QString("\"%1\" -m pip install --upgrade pip").arg(venv_python);
+  steps << QString("\"%1\" -m pip install \"%2\" onnxruntime").arg(venv_python, pkg_dir);
+
+  // Simple modal log dialog
+  QDialog *dlg = new QDialog(this);
+  dlg->setWindowTitle("Setting up the Image-to-Image server");
+  dlg->resize(700, 400);
+  auto *lay = new QVBoxLayout(dlg);
+  auto *log = new QPlainTextEdit(dlg);
+  log->setReadOnly(true);
+  lay->addWidget(new QLabel(
+      "Installing the I2I server into:\n" + venv, dlg));
+  lay->addWidget(log);
+  auto *bbox = new QDialogButtonBox(QDialogButtonBox::Close, dlg);
+  connect(bbox, &QDialogButtonBox::rejected, dlg, &QDialog::reject);
+  lay->addWidget(bbox);
+  dlg->setAttribute(Qt::WA_DeleteOnClose);
+
+  auto *proc = new QProcess(this);
+  proc->setProcessChannelMode(QProcess::MergedChannels);
+  connect(proc, &QProcess::readyReadStandardOutput, this,
+          [proc, log]{
+            log->appendPlainText(QString::fromLocal8Bit(proc->readAllStandardOutput()));
+          });
+  connect(proc, &QProcess::errorOccurred, this,
+          [log](QProcess::ProcessError){ log->appendPlainText("\n[process error]\n"); });
+
+  // Run the steps in order by re-launching on finish
+  auto steps_ptr = std::make_shared<QStringList>(steps);
+  auto run_next = std::make_shared<std::function<void()>>();
+  *run_next = [this, proc, log, steps_ptr, run_next]{
+    if(steps_ptr->isEmpty())
+      {
+      log->appendPlainText("\nDone. You can close this window.");
+      RefreshServerStatus();
+      return;
+      }
+    const QString cmd = steps_ptr->takeFirst();
+    log->appendPlainText("\n$ " + cmd + "\n");
+#if defined(Q_OS_WIN)
+    proc->start("cmd", QStringList() << "/c" << cmd);
+#else
+    proc->start("/bin/sh", QStringList() << "-c" << cmd);
+#endif
+  };
+  connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+          this, [log, run_next](int code, QProcess::ExitStatus){
+            if(code != 0)
+              log->appendPlainText(QString("\n[exit code %1]\n").arg(code));
+            (*run_next)();
+          });
+
+  (*run_next)();
+  dlg->exec();
 }
 
 void
@@ -154,6 +396,26 @@ I2IRunDialog::SetBusy(bool busy)
 void
 I2IRunDialog::on_btnRun_clicked()
 {
+  // Make sure the local Image-to-Image server is running - start it if needed.
+  // (This dialog always uses an I2I server, never the segmentation one.)
+  auto *dls = GetDLSModel();
+  if(dls && !dls->IsLocalServerRunning())
+    {
+    EnsureI2IServerSelected();
+    if(!QFileInfo::exists(GetVEnvPython()))
+      {
+      ShowError("The Image-to-Image server is not installed yet. "
+                "Click 'Set up ...' to install it.");
+      return;
+      }
+    dls->SetIsActive(true);
+    dls->StartLocalServerIfNeeded();
+    RefreshServerStatus();
+    ShowError("Starting the local Image-to-Image server. Wait until the "
+              "Server status shows 'running', then press Run again.");
+    return;
+    }
+
   if(ui->inLayer->currentData().isNull() || ui->inModel->currentData().isNull())
     {
     ShowError("Please select a source image and a model.");
