@@ -124,16 +124,26 @@ DONE (git side):
   `CMake/standalone.cmake` re-adds `Qt6::Network`; CMakeLists registers our
   widgets/models.
 
-BLOCKER — cannot compile/verify yet:
-- 4.6.0's `CMake/standalone.cmake` requires **Qt 6.9.3**; the current
-  `latimsnap-dev`/`latimsnap-base` image ships **Qt 6.4.2**, so cmake configure
-  fails at `FIND_PACKAGE(Qt6Widgets 6.9.3 REQUIRED)` (ITK 5.4, VTK 9.3, CURL,
-  OpenGL/X11 all resolve fine). **The base image must be rebuilt with
-  Qt ≥ 6.9.3 (and a matching libssh for the new remote/SSH features) before the
-  4.6.0 branch can be built, ctested and smoke-tested.**
+BUILD ENVIRONMENT (done):
+- 4.6.0 requires **Qt 6.9.3**; Ubuntu 24.04 only ships 6.4.2. New base recipe
+  `Utilities/Docker/latimsnap-base/Dockerfile` builds Qt 6.9.3 (aqtinstall) +
+  VTK 9.5.2 (from source, against that Qt) + ITK 5.4.0, plus the SSH/X11/GL/
+  CURL deps. Built as `latimsnap-base:6.9.3` and tagged
+  `ghcr.io/vhxjaouen/latimsnap-base:latest` (what the app `Dockerfile` and
+  `deploy.yml` use).
+- Two gotchas baked in: `git config --system --add safe.directory '*'` (the
+  bind-mounted tree otherwise trips git's "dubious ownership" and breaks the
+  CMake git-version probe) and the Qt runtime libs (`libglib2.0-0`, …) that
+  `lrelease`/the app need but the `-dev` packages don't pull.
+- With that image, **LaTIM-SNAP 4.6.0 configures, compiles and links**
+  (`[678/678]`). The one merge-induced compile error (ambiguous
+  `gzipDeflate`/`EncodeImage` in `DeepLearningSegmentationModel.cxx`) is fixed
+  by dropping the vestigial `DLSUtility.h` include + `using namespace
+  dls_utility` that collided with upstream's local helpers.
 
-FOLLOW-UPS after the image is available:
-- Build + `ctest`; smoke-test AI Assistant, greedy registration, I2I, rebrand.
+FOLLOW-UPS:
+- Run `ctest` (Logic + GUI under `xvfb-run`) and smoke-test AI Assistant,
+  greedy registration, I2I, rebrand.
 - Verify our `RegistrationModel`/`ImageWrapper` deformation code against the
   bumped greedy `d5a8475` API.
 - Adapt I2I to upstream's new DLS plumbing (server 0.1.6) and REST API.
