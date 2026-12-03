@@ -84,6 +84,10 @@ LayerInspectorRowDelegate::LayerInspectorRowDelegate(QWidget *parent) :
   m_PopupMenu->addAction(ui->actionReloadAs4D);
   m_PopupMenu->addSeparator();
   m_PopupMenu->addAction(ui->actionAutoContrast);
+  // Expose "apply this layer's contrast to all layers" directly from the
+  // display (this popup is also the hover tool-button menu in the slice views).
+  if(QAction *apply_all = FindUpstreamAction(this, "actionApplyContrastToAllLayers"))
+    m_PopupMenu->addAction(apply_all);
   m_PopupMenu->addAction(ui->actionContrast_Inspector);
   m_PopupMenu->addSeparator();
 

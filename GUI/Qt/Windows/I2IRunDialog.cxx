@@ -444,15 +444,16 @@ I2IRunDialog::on_btnRun_clicked()
   m_ActiveModelId = ui->inModel->currentData().toString();
   m_Model->SetSourceImage(layer);
 
-  // Only send an explicit axis for 2D models; the server ignores it otherwise.
+  // Only send an explicit axis for 2D models; the server rejects an axis for a
+  // 3D model (HTTP 400), so leaving it empty lets the server use its default.
   std::string axis, fusion;
   if(m_Model->IsModel2D(m_ActiveModelId.toStdString()))
     {
     axis = GetSelectedAxis();
     fusion = GetSelectedFusion();
+    if(axis.empty())
+      axis = "axial";   // at least one plane must be selected for 2D models
     }
-  if(axis.empty())
-    axis = "axial";   // at least one plane must be selected
 
   std::string error;
   if(!m_Model->StartTransfer(m_ActiveModelId.toStdString(), axis, fusion, error))

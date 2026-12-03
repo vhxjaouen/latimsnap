@@ -171,7 +171,7 @@ ImageToImageModel::StartTransfer(const std::string &model_id,
                                  const std::string &axis, const std::string &fusion,
                                  std::string &error_out)
 {
-  std::lock_guard<std::mutex> guard(m_Mutex);
+  std::lock_guard<std::recursive_mutex> guard(m_Mutex);
   if(!m_SourceImage)
     {
     error_out = "No source image selected";
@@ -179,6 +179,8 @@ ImageToImageModel::StartTransfer(const std::string &model_id,
     }
 
   QtCursorOverride cursor(Qt::WaitCursor);
+
+  m_ActiveModelId = model_id;
 
   RESTClientType cli(m_RESTSharedData);
   cli.SetServerURL(GetActiveServerURL().c_str());
@@ -201,21 +203,32 @@ ImageToImageModel::StartTransfer(const std::string &model_id,
     if(!fusion.empty())
       cmd += "&fusion=" + fusion;
 
-    if(!cli.Get(cmd.c_str()))
+    bool rc1 = cli.Get(cmd.c_str());
+    if(!rc1)
       {
-      // The server may have restarted, invalidating the cached session id.
-      // Retry once with a fresh session before giving up.
-      std::string first_err = cli.GetErrorString();
-      m_ActiveSession.clear();
-      m_UploadedLayer = std::make_tuple(-1, -1);
-      if(!EnsureSessionAndUpload(cli, error_out))
-        return false;
-      std::string retry = "run_transfer/" + m_ActiveSession + "?model=" + model_id;
-      if(!axis.empty())
-        retry += "&axis=" + axis;
-      if(!fusion.empty())
-        retry += "&fusion=" + fusion;
-      if(!cli.Get(retry.c_str()))
+      // A 404 means the server no longer knows this session (it was
+      // restarted): retry once with a fresh session. Any other status (400,
+      // 500, ...) is a real error - report it instead of re-uploading the
+      // whole volume for nothing.
+      if(cli.GetHTTPCode() == 404L)
+        {
+        m_ActiveSession.clear();
+        m_UploadedLayer = std::make_tuple(-1, -1);
+        if(!EnsureSessionAndUpload(cli, error_out))
+          return false;
+        std::string retry = "run_transfer/" + m_ActiveSession + "?model=" + model_id;
+        if(!axis.empty())
+          retry += "&axis=" + axis;
+        if(!fusion.empty())
+          retry += "&fusion=" + fusion;
+        if(!cli.Get(retry.c_str()))
+          {
+          error_out = cli.GetErrorString();
+          this->Reset();
+          return false;
+          }
+        }
+      else
         {
         error_out = cli.GetErrorString();
         this->Reset();
@@ -254,7 +267,7 @@ ImageToImageModel::StartTransfer(const std::string &model_id,
 int
 ImageToImageModel::PollTransfer()
 {
-  std::lock_guard<std::mutex> guard(m_Mutex);
+  std::lock_guard<std::recursive_mutex> guard(m_Mutex);
   if(!this->GetIsRunning() || m_ActiveJobId.empty() || m_ActiveSession.empty())
     return POLL_NETWORK_ERROR;
 
@@ -310,7 +323,7 @@ ImageToImageModel::PollTransfer()
 bool
 ImageToImageModel::FetchResult(std::string &error_out)
 {
-  std::lock_guard<std::mutex> guard(m_Mutex);
+  std::lock_guard<std::recursive_mutex> guard(m_Mutex);
   if(m_ActiveJobId.empty() || m_ActiveSession.empty())
     {
     error_out = "No transfer job is active";
@@ -360,6 +373,19 @@ ImageToImageModel::AddOverlayFromResult(const std::string &json, ImageWrapperBas
     return;
     }
   meta = root["metadata"];
+
+  // Name the resulting layer after the model that produced it, so the layer
+  // list reflects what was run (fall back to the model id, then "transferred").
+  std::string nickname;
+  {
+  auto name_it = m_ModelNames.find(m_ActiveModelId);
+  if(name_it != m_ModelNames.end() && !name_it->second.empty())
+    nickname = name_it->second;
+  else if(!m_ActiveModelId.empty())
+    nickname = m_ActiveModelId;
+  else
+    nickname = "transferred";
+  }
 
   long dims[3] = {1, 1, 1};
   double spacing[3] = {1.0, 1.0, 1.0};
@@ -433,7 +459,7 @@ ImageToImageModel::AddOverlayFromResult(const std::string &json, ImageWrapperBas
     typedef AnatomicScalarImageWrapperTraits<float> ScalarTraits;
     SmartPtr<ScalarTraits::WrapperType> wrapper = ScalarTraits::WrapperType::New();
     wrapper->InitializeToWrapper(source, img4s);
-    wrapper->SetDefaultNickname("transferred");
+    wrapper->SetDefaultNickname(nickname.c_str());
     driver->AddDerivedOverlayImage(source, wrapper, false);
     // Opaque + normal CT contrast, like opening the result as an image file.
     wrapper->SetAlpha(1.0);
@@ -477,7 +503,7 @@ ImageToImageModel::AddOverlayFromResult(const std::string &json, ImageWrapperBas
   typedef ResultTraits::WrapperType WrapperType;
   SmartPtr<WrapperType> wrapper = WrapperType::New();
   wrapper->InitializeToWrapper(source, img4);
-  wrapper->SetDefaultNickname("transferred");
+  wrapper->SetDefaultNickname(nickname.c_str());
   driver->AddDerivedOverlayImage(source, wrapper, false);
 }
 
@@ -505,11 +531,14 @@ ImageToImageModel::FetchAvailableModels(std::vector<std::string> &out_ids,
                       &root, &errs) || !root.isObject() || !root.isMember("models"))
       return false;
     m_ModelDimension.clear();
+    m_ModelNames.clear();
     for(auto &m : root["models"])
       {
       std::string id = m.get("id", "").asString();
+      std::string name = m.get("name", id).asString();
       out_ids.push_back(id);
-      out_names.push_back(m.get("name", id).asString());
+      out_names.push_back(name);
+      m_ModelNames[id] = name;
       // Server reports the inferred dimensionality ("axes_supported" == 2D)
       // so only 2D models offer the applying-axis choice.
       int dim = m.get("dim", 0).asInt();
@@ -535,7 +564,7 @@ void
 ImageToImageModel::Reset()
 {
   {
-  std::lock_guard<std::mutex> guard(m_Mutex);
+  std::lock_guard<std::recursive_mutex> guard(m_Mutex);
   m_ActiveJobId.clear();
   // Keep the session (and uploaded source) for reuse on the same source.
   }

@@ -473,6 +473,53 @@ void GlobalUIModel::ResetContrastAllLayers()
     }
 }
 
+void GlobalUIModel::ApplyCurrentContrastToAllLayers()
+{
+  // The layer whose contrast we copy from
+  ImageWrapperBase *current =
+      dynamic_cast<ImageWrapperBase *>(m_LayerGeneralPropertiesModel->GetLayer());
+  if(!current)
+    return;
+
+  auto *src_policy = dynamic_cast<AbstractContinuousImageDisplayMappingPolicy *>(
+      current->GetDisplayMapping());
+  if(!src_policy || !src_policy->GetIntensityCurve())
+    return;
+
+  IntensityCurveInterface *src_curve = src_policy->GetIntensityCurve();
+  Vector2d src_range = src_policy->GetNativeImageRangeForCurve();
+
+  GenericImageData *id = m_Driver->GetCurrentImageData();
+  for(LayerIterator it = id->GetLayers(MAIN_ROLE | OVERLAY_ROLE); !it.IsAtEnd(); ++it)
+    {
+    ImageWrapperBase *layer = it.GetLayer();
+    if(layer == current)
+      continue;
+
+    auto *dst_policy = dynamic_cast<AbstractContinuousImageDisplayMappingPolicy *>(
+        layer->GetDisplayMapping());
+    if(!dst_policy)
+      continue;
+
+    IntensityCurveInterface *dst_curve = dst_policy->GetIntensityCurve();
+    if(!dst_curve)
+      continue;
+
+    // Remap the control points from the source native range to the target's,
+    // exactly like IntensityCurveModel::ApplyToLayers does.
+    Vector2d dst_range = dst_policy->GetNativeImageRangeForCurve();
+    dst_curve->Initialize(src_curve->GetControlPointCount());
+    for(unsigned int k = 0; k < src_curve->GetControlPointCount(); k++)
+      {
+      double t, x;
+      src_curve->GetControlPoint(k, t, x);
+      double t_native = t * (src_range[1] - src_range[0]) + src_range[0];
+      double t_target = (t_native - dst_range[0]) / (dst_range[1] - dst_range[0]);
+      dst_curve->UpdateControlPoint(k, t_target, x);
+      }
+    }
+}
+
 void GlobalUIModel::ToggleOverlayVisibility()
 {
   // Are we in tiled mode or in stack mode?

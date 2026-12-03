@@ -359,6 +359,14 @@ public:
   /** Auto-adjust contrast in all image layers */
   void ResetContrastAllLayers();
 
+  /**
+   * Copy the *current* layer's intensity window/level (and curve shape) onto
+   * every other main/overlay layer. This is the same operation as the layer
+   * inspector's "Apply Contrast to Other Layers > All layers", exposed so it
+   * can be run directly from the main window.
+   */
+  void ApplyCurrentContrastToAllLayers();
+
   /** A function for switching between segmentation layers when there multiple */
   void CycleSelectedSegmentationLayer(int direction);
 

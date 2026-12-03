@@ -235,21 +235,33 @@ BUNDLE RUNTIME (fixed 2026-12-03):
 - Py: `models/*.onnx` added to `package-data`; CBCT→CT ONNX models ships in the
   bundle; the duplicate copy under `cbctdenoise/specs/` is trimmed.
 
-### OPEN ISSUE (next): pressing **Run** stalls the window, dialog progress 0%
-- Symptom: GUI freezes ("not responding"), the dialog's progress bar sticks at 0%.
-- `ImageToImageModel::StartTransfer` is called **synchronously on the GUI
-  thread** and does `start_session` → upload (large, gz) → `run_transfer` before
-  the 400 ms poll timer starts. So the whole dialog shows 0% and the window is
-  blocked for the duration of the upload/start. (The server itself answered
-  progress polls fine - max gap 0.3 s - in an HTTP test, so the server is not
-  obviously the culprit.)
-- **Next diagnostic step**: temporarily instrument `StartTransfer` /
-  `EnsureSessionAndUpload` and `I2IRunDialog::on_btnRun_clicked` with
-  `qWarning()` timings around: pipeline `src->Update()`, `gzipDeflate`,
-  `PostMultipart` (start_session + upload_raw), and the `run_transfer` GET,
-  then reproduce and see which phase blocks. (An env-gated auto-drive hook -
-  `qEnvironmentVariableIsSet("LATIMSNAP_I2I_DEBUG")` opening the dialog and
-  calling a `DebugDrive()` method - was used once and removed; re-add for repro.)
-- **Likely fix**: move the start (session+upload+start job) off the GUI thread
-  (worker thread / QtConcurrent), and/or give the REST client connect/transfer
-  timeouts so a hung request can never freeze the GUI.
+### RESOLVED (2026-12-03): pressing **Run** stalled the window; progress 0%
+Root cause was **not** a slow upload — it was a **deadlock**:
+- The dialog sent `axis=axial` even for 3D models (`if(axis.empty()) axis =
+  "axial"` applied to every model). The I2I server rejects an axis for a 3D
+  model with **HTTP 400** (`model '...' is 3D; axis selection is not
+  supported`), and *all 13 shipped models report 3D* (the ONNX input rank is
+  inferred as 5 even for the slice models), so `run_transfer` always failed.
+- On that failure `StartTransfer` called `this->Reset()` **while holding
+  `m_Mutex`**; `Reset()` locks the same non-recursive `std::mutex` → **self
+  deadlock** → GUI frozen at 0% ("not responding"). The original `ip=0` crash
+  (null progress callback, fixed earlier) hid this behind a crash.
+- Fixes: `on_btnRun_clicked` only sets a default axis for 2D models; `m_Mutex`
+  is now `std::recursive_mutex`; the fresh-session retry is only taken on a
+  **404** (server restarted), not on every non-200.
+- Instrumentation showed the upload is fast (~340 ms: gzip ~310 ms + POST ~30
+  ms), so moving it off the GUI thread is unnecessary. Verified end-to-end with
+  an xvfb-driven run over the 13-model list (no crash, progress advances).
+
+### Also added (2026-12-03)
+- **I2I result layer is named after the model** (`ImageToImageModel` keeps the
+  id→name map from `/transfer_models` and uses the name as the overlay
+  nickname; falls back to the model id).
+- **"Apply Current Layer's Contrast to All Layers"** — `GlobalUIModel::
+  ApplyCurrentContrastToAllLayers()` copies the active layer's intensity
+  window/level (curve), remapped to each target's native range. Reachable from
+  **Tools ▸ Image Contrast** (`Ctrl+Shift+M`) and the layer context menu / the
+  slice-view hover tool button (`LayerInspectorRowDelegate` popup). Same
+  operation as the layer inspector's histogram "Actions ▸ Apply Contrast to
+  Other Layers ▸ All layers".
+

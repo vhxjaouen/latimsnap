@@ -708,6 +708,7 @@ void MainImageWindow::Initialize(GlobalUIModel *model)
   activateOnFlag(ui->actionImage_Contrast, m_Model, UIF_BASEIMG_LOADED);
   activateOnFlag(ui->actionAutoContrastGlobal, m_Model, UIF_BASEIMG_LOADED);
   activateOnFlag(ui->actionResetContrastGlobal, m_Model, UIF_BASEIMG_LOADED);
+  activateOnFlag(ui->actionApplyContrastToAllLayers, m_Model, UIF_BASEIMG_LOADED);
   activateOnFlag(ui->actionColor_Map_Editor, m_Model, UIF_BASEIMG_LOADED);
   activateOnFlag(ui->actionLabel_Editor, m_Model, UIF_BASEIMG_LOADED);
   activateOnFlag(ui->actionImage_Information, m_Model, UIF_BASEIMG_LOADED);
@@ -2492,6 +2493,12 @@ void MainImageWindow::on_actionResetContrastGlobal_triggered()
 {
   // This triggers the autocontrast option for all layers.
   m_Model->ResetContrastAllLayers();
+}
+
+void MainImageWindow::on_actionApplyContrastToAllLayers_triggered()
+{
+  // Copy the current layer's intensity window/level onto all other layers.
+  m_Model->ApplyCurrentContrastToAllLayers();
 }
 
 void MainImageWindow::DoUpdateCheck(bool quiet)

@@ -311,6 +311,8 @@ private slots:
 
   void on_actionAutoContrastGlobal_triggered();
 
+  void on_actionApplyContrastToAllLayers_triggered();
+
   void on_actionResetContrastGlobal_triggered();
 
   void on_actionZoom_to_100_triggered();

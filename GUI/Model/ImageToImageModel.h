@@ -100,6 +100,9 @@ protected:
   // model id -> spatial dim (2 or 3), populated by FetchAvailableModels()
   std::map<std::string, int> m_ModelDimension;
 
+  // model id -> human-readable name, populated by FetchAvailableModels()
+  std::map<std::string, std::string> m_ModelNames;
+
   ImageWrapperBase *m_SourceImage = nullptr;
 
   RESTSharedDataType *m_RESTSharedData;
@@ -107,6 +110,8 @@ protected:
   std::string m_ActiveSession;
   std::string m_ActiveJobId;
   int m_ActiveModelIndex = -1;
+  // Id of the model used for the current/last transfer, used to name the result
+  std::string m_ActiveModelId;
 
   // (layer unique id, timepoint) of the image already uploaded to the server
   using LayerSelection = std::tuple<int, int>;
@@ -124,7 +129,9 @@ protected:
   void AddOverlayFromResult(const std::string &json, ImageWrapperBase *source,
                             std::string &error_out);
 
-  std::mutex m_Mutex;
+  // Recursive: StartTransfer() holds this lock and can call Reset(), which
+  // also locks. A plain std::mutex would self-deadlock (GUI freeze).
+  std::recursive_mutex m_Mutex;
 };
 
 #endif // IMAGETOIMAGEMODEL_H

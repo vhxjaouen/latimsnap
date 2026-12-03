@@ -622,6 +622,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
      <addaction name="separator"/>
      <addaction name="actionAutoContrastGlobal"/>
      <addaction name="actionResetContrastGlobal"/>
+     <addaction name="actionApplyContrastToAllLayers"/>
     </widget>
     <addaction name="separator"/>
     <addaction name="actionLayerInspector"/>
@@ -1519,6 +1520,17 @@ li.checked::marker { content: &quot;\2612&quot;; }
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+J</string>
+   </property>
+  </action>
+  <action name="actionApplyContrastToAllLayers">
+   <property name="text">
+    <string>Apply Current Layer's Contrast to All Layers</string>
+   </property>
+   <property name="toolTip">
+    <string>Copy the active layer's intensity window/level (and curve) onto every other layer</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+M</string>
    </property>
   </action>
   <action name="actionHa">
