@@ -58,3 +58,7 @@ LaTIM-weights/
 
 # python venv
 .venv/
+
+# python package build artifacts
+Python/latimsnap_i2i/build/
+Submodules/cbctdenoise/build/

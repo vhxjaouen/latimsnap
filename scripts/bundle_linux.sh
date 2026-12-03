@@ -62,7 +62,11 @@ cp -f docs/*.md "${SNAP_SHARE}/share/latimsnap-i2i/docs/" 2>/dev/null || true
 # of ~675 MB.)
 rm -f "${SNAP_SHARE}/share/cbctdenoise/specs/"*.onnx
 rm -rf "${SNAP_SHARE}/share/cbctdenoise/.pytest_cache" \
-       "${SNAP_SHARE}/share/latimsnap-i2i/.pytest_cache"
+       "${SNAP_SHARE}/share/latimsnap-i2i/.pytest_cache" \
+       "${SNAP_SHARE}/share/latimsnap-i2i/build" \
+       "${SNAP_SHARE}/share/cbctdenoise/build" \
+       "${SNAP_SHARE}/share/latimsnap-i2i/"*.egg-info \
+       "${SNAP_SHARE}/share/cbctdenoise/"*.egg-info
 find "${SNAP_SHARE}" -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 
 # --- 4. linuxdeployqt (bundle Qt + non-Qt libs, patch RPATH to $ORIGIN) ----
