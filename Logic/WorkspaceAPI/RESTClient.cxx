@@ -458,6 +458,14 @@ void
 RESTClient<ServerTraits>::RemoveProgressCallback()
 {
   m_CallbackInfo = ProgressCallbackInfo();
+
+  // Disarm the curl handle too. Otherwise a *later* request on this reused
+  // handle that does not install its own callback would still invoke the
+  // previously registered one, whose fn pointer is now null - a call through
+  // a null function pointer (crash).
+  curl_easy_setopt(m_Curl, CURLOPT_NOPROGRESS, 1L);
+  curl_easy_setopt(m_Curl, CURLOPT_XFERINFOFUNCTION, nullptr);
+  curl_easy_setopt(m_Curl, CURLOPT_XFERINFODATA, nullptr);
 }
 
 template <class ServerTraits>

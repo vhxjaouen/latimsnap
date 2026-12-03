@@ -223,7 +223,15 @@ I2IRunDialog::RunServerSetup()
     steps << QString("\"%1\" -m venv \"%2\"").arg(sys_python, venv);
     }
   steps << QString("\"%1\" -m pip install --upgrade pip").arg(venv_python);
-  steps << QString("\"%1\" -m pip install \"%2\" onnxruntime").arg(venv_python, pkg_dir);
+  // GPU inference (falls back to CPU if there is no NVIDIA GPU). onnxruntime-gpu
+  // does not pull the CUDA libraries itself, so install the cu13 wheel set too;
+  // without these the CUDA provider fails to load (e.g. missing libcurand) and
+  // everything silently runs on CPU, which is far too slow for a full volume.
+  const QString gpu_wheels =
+      "onnxruntime-gpu nvidia-curand nvidia-cublas nvidia-cudnn-cu13 "
+      "nvidia-cufft nvidia-cusolver nvidia-cusparse nvidia-cuda-runtime "
+      "nvidia-nvjitlink nvidia-cusparselt-cu13";
+  steps << QString("\"%1\" -m pip install \"%2\" %3").arg(venv_python, pkg_dir, gpu_wheels);
 
   // Simple modal log dialog
   QDialog *dlg = new QDialog(this);

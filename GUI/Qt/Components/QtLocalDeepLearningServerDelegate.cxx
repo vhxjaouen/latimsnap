@@ -51,6 +51,31 @@ QtLocalDeepLearningServerDelegate::StartServerIfNeeded(DeepLearningServerPropert
     // Set environment for the process
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("FORCE_COLOR", "1");
+
+    // Let onnxruntime find the CUDA runtime libraries that pip ships as wheels
+    // inside the venv (site-packages/nvidia/*/lib). Without this, GPU inference
+    // silently falls back to (very slow) CPU.
+    {
+      QStringList nv_libs;
+      QDir vlib(QDir(QString::fromStdString(properties->GetLocalPythonVEnvPath())).filePath("lib"));
+      for(const QString &pydir : vlib.entryList(QStringList() << "python*", QDir::Dirs))
+        {
+        QDir nvdir(vlib.filePath(pydir + "/site-packages/nvidia"));
+        for(const QString &pkg : nvdir.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+          {
+          QString p = nvdir.filePath(pkg + "/lib");
+          if(QDir(p).exists())
+            nv_libs << p;
+          }
+        }
+      if(!nv_libs.isEmpty())
+        {
+        QString ldp = nv_libs.join(":");
+        QString cur = env.value("LD_LIBRARY_PATH");
+        env.insert("LD_LIBRARY_PATH", cur.isEmpty() ? ldp : ldp + ":" + cur);
+        }
+    }
+
     m_Process->setProcessEnvironment(env);
 
     // Listen to process events

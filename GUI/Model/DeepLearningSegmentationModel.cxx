@@ -1022,6 +1022,9 @@ DeepLearningSegmentationModel::SetSourceImage(const std::string &model_id, Image
     {
       throw IRISException("Error uploading image to DSL server: %s", cli.GetErrorString());
     }
+    // The task tracker is about to go out of scope; unregister it from the
+    // client so a later request cannot invoke a dangling callback.
+    cli.RemoveProgressCallback();
     t4 = Clock::now();
 
     // Hide the progress reporter
