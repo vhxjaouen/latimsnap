@@ -232,6 +232,11 @@ I2IRunDialog::RunServerSetup()
       "nvidia-cufft nvidia-cusolver nvidia-cusparse nvidia-cuda-runtime "
       "nvidia-nvjitlink nvidia-cusparselt-cu13";
   steps << QString("\"%1\" -m pip install \"%2\" %3").arg(venv_python, pkg_dir, gpu_wheels);
+  // Always refresh the bundled server package itself, even when its version is
+  // unchanged, so re-running Set up picks up fixes. --no-deps keeps the GPU
+  // wheels installed above from being re-downloaded.
+  steps << QString("\"%1\" -m pip install --force-reinstall --no-deps \"%2\"")
+               .arg(venv_python, pkg_dir);
 
   // Simple modal log dialog
   QDialog *dlg = new QDialog(this);

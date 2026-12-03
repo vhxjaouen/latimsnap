@@ -264,4 +264,14 @@ Root cause was **not** a slow upload — it was a **deadlock**:
   slice-view hover tool button (`LayerInspectorRowDelegate` popup). Same
   operation as the layer inspector's histogram "Actions ▸ Apply Contrast to
   Other Layers ▸ All layers".
+- **Axis picker was greyed out**: `ModelSpec` infers `dim` from the ONNX input
+  rank but the venv has no `onnx` package, so it fell back to a **top-level
+  `spec["dim"]`** that does not exist (the dim is under `spatial.dim`) and
+  defaulted every model to 3D. Fixed the fallback to read `spatial.dim`, so the
+  11 CBCT→CT slice models are now correctly 2D (`axes_supported`) and the axial/
+  coronal/sagittal picker is enabled. `mr_to_ct`/`identity` stay 3D.
+- The I2I "Set up ..." step now ends with `pip install --force-reinstall
+  --no-deps <bundle>` so re-running it updates the previously installed server
+  package (and thus picks up the `spatial.dim` fix) instead of being skipped as
+  "already satisfied".
 

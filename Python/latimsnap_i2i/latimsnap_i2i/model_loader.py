@@ -88,10 +88,13 @@ class ModelSpec:
         self.model = spec.get("model") or {}
         self.base_dir = os.path.dirname(os.path.abspath(spec.get("_path", "")))
         # Spatial dimensionality is deduced from the model file where possible
-        # (ONNX input rank), falling back to the spec's declared "dim".
+        # (ONNX input rank), falling back to the spec's declared "dim". The
+        # declared dim lives under "spatial" (older specs used a top-level
+        # "dim"). Note that "onnx" is optional and may not be installed, in
+        # which case this fallback is what decides 2D (per-plane) vs 3D.
         self.dim = _infer_dim_from_model(self)
         if self.dim is None:
-            self.dim = int(spec.get("dim", 3))
+            self.dim = int(self.spatial.get("dim", spec.get("dim", 3)))
         self.is_2d = _dim_is_2d(self.dim)
 
 
