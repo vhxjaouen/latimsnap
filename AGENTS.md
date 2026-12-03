@@ -52,6 +52,21 @@ miss without help; verify before adding.
   Ollama's `/api/chat` is the main integration hurdle. A backend abstraction is
   the likely next step; don't assume any vLLM code exists yet.
 
+## Deep-learning servers (how to start them)
+- User guide: `docs/I2I_USERGUIDE.md`. In the app: **Help ▸ Deep-Learning
+  Servers (I2I) Guide** (opens the copy shipped in the bundle under
+  `share/latimsnap-i2i/docs/`, else the GitHub copy).
+- **Start the server from the app**: Deep-Learning panel → server editor →
+  **Local computer (NVIDIA GPU required)** → set the venv folder (default
+  `<AppDataLocation>/dls_venv`) → **Setup Python Packages …** (creates the venv
+  and installs the server packages) → connect; the app then launches
+  `<venv>/bin/python -m latimsnap_i2i --port <port>` (I2I) or `-m itksnap_dls`
+  (segmentation) via `QtLocalDeepLearningServerDelegate`.
+- **Start it outside the app**: `bin/i2i-server` (sets `LD_LIBRARY_PATH` to the
+  venv's bundled CUDA libs for onnxruntime), or
+  `python -m latimsnap_i2i --port 8912 [--models-dir <specs>]`. Then point the app
+  at `localhost:8912`.
+
 ## Layout & test
 - `GUI/Qt/Components/` = panels/widgets, `GUI/Qt/Windows/` = main windows/docks.
 - Executable target is `LaTIM-SNAP` (`SNAP_BUNDLE_NAME`).

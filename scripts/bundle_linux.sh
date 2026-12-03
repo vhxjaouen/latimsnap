@@ -51,6 +51,11 @@ mkdir -p "${SNAP_SHARE}/share/latimsnap-i2i"
 cp -r Python/latimsnap_i2i/. "${SNAP_SHARE}/share/latimsnap-i2i/"
 cp -r Submodules/cbctdenoise  "${SNAP_SHARE}/share/cbctdenoise"
 
+# Ship the user guide so Help > "Deep-Learning Servers (I2I) Guide" works offline
+# (the app looks for it under share/latimsnap-i2i/docs/).
+mkdir -p "${SNAP_SHARE}/share/latimsnap-i2i/docs"
+cp -f docs/*.md "${SNAP_SHARE}/share/latimsnap-i2i/docs/" 2>/dev/null || true
+
 # The I2I server loads model cards from share/latimsnap-i2i/.../models, so the
 # exported .onnx under the research package's specs/ would be a second copy of
 # ~270 MB; drop it. Also strip python caches. (Keeps the bundle ~430 MB instead

@@ -746,6 +746,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <addaction name="actionCheck_for_Updates"/>
     <addaction name="actionLanguage"/>
     <addaction name="separator"/>
+    <addaction name="actionDeepLearningGuide"/>
     <addaction name="actionDocumentation_Home"/>
    </widget>
    <widget class="QMenu" name="menuProject">
@@ -1569,6 +1570,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
   <action name="actionDocumentation_Home">
    <property name="text">
     <string>Documentation Home ...</string>
+   </property>
+  </action>
+  <action name="actionDeepLearningGuide">
+   <property name="text">
+    <string>Deep-Learning Servers (I2I) Guide ...</string>
    </property>
   </action>
   <action name="actionNew_ITK_SNAP_Window">

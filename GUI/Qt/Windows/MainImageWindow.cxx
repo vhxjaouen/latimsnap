@@ -96,6 +96,7 @@
 #include <QUrl>
 #include <QFileDialog>
 #include <QDesktopServices>
+#include <QFileInfo>
 #include <SNAPQtCommon.h>
 #include <QMimeData>
 #include <QShortcut>
@@ -2604,6 +2605,27 @@ void MainImageWindow::on_actionLanguage_triggered()
 void MainImageWindow::on_actionDocumentation_Home_triggered()
 {
   QDesktopServices::openUrl(QUrl("http://www.itksnap.org/pmwiki/pmwiki.php?n=Documentation.SNAP4"));
+}
+
+void MainImageWindow::on_actionDeepLearningGuide_triggered()
+{
+  // The LaTIM-SNAP deep-learning (I2I / segmentation) server guide. The bundle
+  // ships it under share/latimsnap-i2i/docs; prefer that copy (works offline),
+  // else open the copy on the web.
+  const QString appdir = QCoreApplication::applicationDirPath();
+  const QStringList candidates = {
+      appdir + "/share/latimsnap-i2i/docs/I2I_USERGUIDE.html",
+      appdir + "/share/latimsnap-i2i/docs/I2I_USERGUIDE.md"};
+  for(const QString &path : candidates)
+    {
+    if(QFileInfo::exists(path))
+      {
+      QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+      return;
+      }
+    }
+  QDesktopServices::openUrl(QUrl(
+    "https://github.com/vhxjaouen/latimsnap/blob/latimsnap-4.6/docs/I2I_USERGUIDE.md"));
 }
 
 void MainImageWindow::on_actionNew_ITK_SNAP_Window_triggered()
