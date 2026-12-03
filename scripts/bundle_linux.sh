@@ -83,6 +83,21 @@ fi
   -bundle-non-qt-libs \
   -unsupported-allow-new-glibc
 
+# --- 4b. Host-stack libraries that must NOT be bundled ---------------------
+# linuxdeployqt copies these from the build container. The app then loads the
+# bundled copy but the *host's* glvnd/X stack, and the versions mismatch:
+#   * libxkbcommon* - bundled 1.6 (Ubuntu 24.04) vs newer host -> SEGV in
+#     libxkbcommon when QXcbConnection initialises the keyboard.
+#   * libxcb-glx    - mismatched with the host's libGLX -> GL context creation
+#     fails ("QRhiGles2: Failed to create temporary context") -> black window.
+# Rely on the host's copies (present on any desktop).
+for l in libxkbcommon.so.0 libxkbcommon-x11.so.0 libxcb-glx.so.0; do
+  rm -f "${SNAP_SHARE}/lib/${l}"
+done
+
+# --- 4c. Launcher (see scripts/LaTIM-SNAP.sh for why) ----------------------
+install -m 0755 "${REPO}/scripts/LaTIM-SNAP.sh" "${SNAP_SHARE}/LaTIM-SNAP.sh"
+
 # --- 5. Tar it --------------------------------------------------------------
 OUT="${REPO}/LaTIM-SNAP-current.tar.gz"
 rm -f "${OUT}"
