@@ -33,8 +33,11 @@ on:
         description: 'Skip packaging and SourceForge upload'
         required: false
         default: false
-  push:
-  pull_request:
+  # Disabled on this fork: upstream's multi-OS packaging CI is not used here
+  # (it fails on a fork and emailed a failure on every push). Run manually if
+  # ever needed. Our build/deploy is scripts/bundle_linux.sh + deploy.yml.
+  # push:
+  # pull_request:
   # release:
   # types:
   #   - published
