@@ -101,14 +101,14 @@ jobs:
           curl https://rclone.org/install.sh | sudo bash
 
       - name: Write rclone config (from secret)
-        if: ${{ secrets.RCLONE_CONFIG != '' }}
+        continue-on-error: true
         run: |
           mkdir -p "$HOME/.config/rclone"
           echo "${{ secrets.RCLONE_CONFIG }}" | base64 -d > "$HOME/.config/rclone/rclone.conf"
           chmod 600 "$HOME/.config/rclone/rclone.conf"
 
       - name: Copy to pcloud
-        if: ${{ secrets.RCLONE_CONFIG != '' }}
+        continue-on-error: true
         working-directory: ${{ github.workspace }}
         run: |
           rclone copy LaTIM-SNAP-current.tar.gz pcloud:~/TEMP

@@ -28,7 +28,7 @@ on:
         description: 'Upload a named release to SourceForge'
         required: false
         default: false       
-  push:
+# Disabled on this fork (upstream CI, not used): push:
   # release:
   # types:
   #   - published
