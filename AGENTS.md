@@ -274,4 +274,10 @@ Root cause was **not** a slow upload — it was a **deadlock**:
   --no-deps <bundle>` so re-running it updates the previously installed server
   package (and thus picks up the `spatial.dim` fix) instead of being skipped as
   "already satisfied".
+- **Model specs support `"enabled": false`** — `load_model_specs()` skips
+  disabled specs, so they are not advertised by `/transfer_models` (and thus
+  not shown in the app's model picker). The 5 known-bad ResNet checkpoints
+  (`cbct2ct_resnet_a025_e{07,09,12,17,18}`) are marked disabled; flip the flag
+  (or drop the field) to re-enable after retraining. Weights are kept (the
+  `.onnx` files are not tracked by git).
 

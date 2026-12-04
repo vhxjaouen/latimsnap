@@ -78,6 +78,9 @@ class ModelSpec:
         self.spec = spec
         self.id = spec["id"]
         self.name = spec.get("name", self.id)
+        # Specs may be disabled (e.g. a known-bad checkpoint) so the server does
+        # not advertise them; load_model_specs() skips these.
+        self.enabled = bool(spec.get("enabled", True))
         self.framework = spec.get("framework", "onnx")
         self.input_channels = int(spec.get("input_channels", 1))
         self.output_channels = int(spec.get("output_channels", 1))
@@ -615,6 +618,9 @@ def load_model_specs(models_dir, model_registry):
                 data = json.load(fh)
             data["_path"] = path
             spec = ModelSpec(data)
+            if not spec.enabled:
+                log.info("skipping disabled model spec %s (id=%s)", path, spec.id)
+                continue
             model_registry[spec.id] = spec
         except Exception as exc:  # noqa: BLE001
             log.error("failed to load model spec %s: %s", path, exc)

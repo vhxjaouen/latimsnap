@@ -1,5 +1,6 @@
 {
   "id": "cbct2ct_resnet_a025_e18",
+  "enabled": false,
   "name": "CBCT->CT ResNet aNGF0.25 (e18) [39.17dB,MAE 36.8]",
   "framework": "onnx",
   "model": {
