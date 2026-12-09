@@ -77,6 +77,17 @@ card) + `<id>.onnx` (the weights). Add your own by dropping a pair in that
 folder, or start the server with `--models-dir /path/to/specs`. A card can be
 hidden with `"enabled": false`.
 
+The `.onnx` weights are **not tracked by git** (only the JSON cards are), so an
+offsite copy of all cards + weights is kept at
+**`pcloud:models/NextRT/cbct_to_ct/`**. To rebuild the set from scratch:
+
+```bash
+rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models
+```
+
+(The shipped bundle already contains the models, so this is only needed if you
+are recreating the working tree or the bundle.)
+
 ```bash
 curl -s http://127.0.0.1:8912/transfer_models      # list what the server serves
 ```
