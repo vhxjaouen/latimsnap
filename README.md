@@ -6,8 +6,136 @@ of the original ITK-SNAP software (https://itksnap.org), released under the
 same GNU General Public License. We are grateful to Paul A. Yushkevich and the
 PICSL team at the University of Pennsylvania for creating the original
 software. This fork extends ITK-SNAP with additional experimental features
-(e.g. the AI assistant panel and greedy deformable registration). Please see
-the Credits page in the About dialog for full attribution.
+(e.g. the AI assistant panel, greedy deformable registration, and CBCT → CT
+deep-learning denoising). Please see the Credits page in the About dialog for
+full attribution.
+
+## CBCT → CT denoising (Image-to-Image) — deploying on a new computer
+
+LaTIM-SNAP performs **CBCT → CT** conversion/denoising — and any other
+image-to-image ONNX model — through a small Python **inference server** it talks
+to over HTTP. The app stays "dumb": it uploads the raw volume, the **server**
+runs the model (ideally on a GPU), and the result comes back and is added as a
+**new overlay layer** in the source geometry. All preprocessing, inference and
+postprocessing live server-side, described by a small JSON **model card** — so
+trying a new model or normalization needs **no rebuild**.
+
+> **Quick start (single machine with an NVIDIA GPU):** run the app, open
+> **Tools ▸ Image-to-Image…**, click **Set up ...** once, then **Start I2I
+> server**, pick a model and press **Run**.
+
+### 1. Get the app
+
+Extract the self-contained Linux bundle (`LaTIM-SNAP-current.tar.gz`, e.g. from
+`pcloud:TEMP/`) and launch it — no toolchain required, Qt/VTK/ITK are bundled:
+
+```bash
+tar xzf LaTIM-SNAP-current.tar.gz
+./snap-4.6.0/LaTIM-SNAP.sh -g /path/to/scan.nii.gz   # use the .sh launcher
+```
+
+On a Wayland/NVIDIA host the launcher uses software GL by default; set
+`SNAP_GL_HARDWARE=1` under an Xorg session for the native driver.
+
+### 2. Install the inference server
+
+**Recommended — from the app.** The Image-to-Image dialog owns its own server:
+
+1. **Tools ▸ Image-to-Image…**
+2. **Set up ...** — creates/reuses a Python venv
+   (`~/.local/share/LaTIM-SNAP/LaTIM-SNAP/dls_venv` on Linux) and installs the
+   server package **bundled in the app** (`share/latimsnap-i2i`) plus
+   **`onnxruntime-gpu`** and the CUDA 13 runtime wheels. These `nvidia-*` wheels
+   are required for GPU: `onnxruntime-gpu` alone does **not** ship the CUDA
+   libraries, and without them inference silently falls back to CPU (a full
+   volume then takes minutes and the window appears to hang).
+3. **Start I2I server** — the status line shows `running on 127.0.0.1:<port>`.
+
+The Deep Learning panel (**Local server → Set up Python packages ...**) does the
+same and also handles the nnInteractive segmentation server (Task =
+*Segmentation (nnInteractive)*).
+
+**Headless / manual.** To run the server yourself on a GPU box:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -U pip
+.venv/bin/pip install "Python/latimsnap_i2i" onnxruntime-gpu \
+  nvidia-curand nvidia-cublas nvidia-cudnn-cu13 nvidia-cufft nvidia-cusolver \
+  nvidia-cusparse nvidia-cuda-runtime nvidia-nvjitlink nvidia-cusparselt-cu13
+./run-i2i-server.sh --port 8912      # wraps bin/i2i-server; sets CUDA LD_LIBRARY_PATH
+```
+
+`run-i2i-server.sh` / `bin/i2i-server` export `LD_LIBRARY_PATH` pointing at the
+venv's `nvidia/*/lib` so onnxruntime finds CUDA with no system toolkit.
+
+### 3. Models
+
+The server lists models from its `--models-dir` (default: the installed
+`latimsnap_i2i/models/`, which ships six CBCT→CT **RRDB** models plus a generic
+`mr_to_ct` and an `identity` smoke test). A model is a pair: `<id>.json` (the
+card) + `<id>.onnx` (the weights). Add your own by dropping a pair in that
+folder, or start the server with `--models-dir /path/to/specs`. A card can be
+hidden with `"enabled": false`.
+
+```bash
+curl -s http://127.0.0.1:8912/transfer_models      # list what the server serves
+```
+
+### 4. Remote access — run inference on another (GPU) machine
+
+In the server editor (**Deep Learning → New.../Edit...**) choose **Connection
+Type = Network connection to GPU server**. ⚠️ **The server has no
+authentication** — never expose it publicly. Use an SSH tunnel unless you are on
+a trusted network/VPN.
+
+**SSH tunnel (recommended).** On the GPU machine install and start the server on
+loopback:
+
+```bash
+./run-i2i-server.sh --port 8912      # binds 127.0.0.1 only
+```
+
+Then in the editor fill **Hostname** (e.g. `localhost`), **Port `8912`**, tick
+**Connect using secure shell (SSH) tunnel**, and set **SSH Username** +
+**SSH Private Key**. The app opens the tunnel and forwards requests; nothing is
+exposed.
+
+**Direct (trusted network / VPN only).** Bind a reachable interface and open the
+firewall:
+
+```bash
+./run-i2i-server.sh --host 0.0.0.0 --port 8912
+curl http://<gpu-host>:8912/status   # {"status":"ok","type":"image-to-image",...}
+```
+
+In the editor set **Server URL**/**Port** to the GPU host and leave the tunnel
+off. Use **Reconnect** on the Deep Learning panel to (re)establish the
+connection — the panel's *Local server* section is only for a server on this
+computer.
+
+### 5. Run a transfer
+
+**Tools ▸ Image-to-Image…** → pick **Source image** and **Model** → **Run**. For
+the 2D slice models you can also choose the **Applying axis**
+(axial/sagittal/frontal) and a **Fusion** strategy (average/median/Fourier
+burst) when more than one plane is selected. Progress is polled from the server;
+on completion the result is added as a new overlay **named after the model**, in
+the source geometry, denormalized back to physical units (e.g. HU). Save it from
+the layer context menu.
+
+### 6. Troubleshooting
+
+| Symptom | Likely cause / fix |
+|---|---|
+| Empty model list | server not running, or `--models-dir` has no valid `.json`+`.onnx`; check `curl /transfer_models` |
+| "Starting the local … server" then nothing | press **Run** again once the status shows *running* |
+| Window hangs / takes minutes | CPU inference — install `onnxruntime-gpu` + the `nvidia-*` wheels where the server runs |
+| Connection refused | wrong host/port, server not started, or firewall |
+| Wrong intensities | the card's `preprocessing`/`postprocessing` ranges don't match training |
+| SSH connect fails | check key path/username; the client needs outbound SSH |
+
+Full details: **`docs/I2I_USERGUIDE.md`** (also **Help ▸ Deep-Learning Servers
+(I2I) Guide** in the app) and `WHERE-ARE-MY-THINGS.md`.
 
 ### Welcome!
 
