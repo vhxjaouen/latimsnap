@@ -88,6 +88,11 @@ rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/m
 (The shipped bundle already contains the models, so this is only needed if you
 are recreating the working tree or the bundle.)
 
+The **original training checkpoints** (`.h5`, the input to `cbctdenoise-export`)
+are archived at **`pcloud:models/NextRT/cbct_to_ct/checkpoints/`** with the
+directory tree preserved (431 files, ~65 GB; includes the RRDB/ResNet VJ016
+CBCT→CT runs plus other SynthRAD experiments).
+
 ```bash
 curl -s http://127.0.0.1:8912/transfer_models      # list what the server serves
 ```

@@ -36,6 +36,7 @@ Two independent servers, both default to port **8912**:
 | Models (2nd copy, research package) | `Submodules/cbctdenoise/specs/` |
 | **Offsite backup of the weights** (the `.onnx` are git-ignored!) | `pcloud:models/NextRT/cbct_to_ct/` — restore with `rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models` |
 | Original training checkpoints (`.h5`) | `/amadeo/DATA/PUBLIC/SynthRAD2025/RESULTS/` |
+| **Offsite backup of the checkpoints** (431 `.h5`, 64.8 GB) | `pcloud:models/NextRT/cbct_to_ct/checkpoints/` (directory tree preserved) |
 | User guide | `docs/I2I_USERGUIDE.md` (also in the app: **Help ▸ Deep-Learning Servers (I2I) Guide**) |
 
 ### Start the server
