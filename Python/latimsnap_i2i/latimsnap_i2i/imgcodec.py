@@ -133,3 +133,58 @@ def encode_result(volume, base_metadata=None):
         "result": base64.b64encode(payload).decode("ascii"),
         "metadata": metadata,
     }
+
+
+def decode_raw_itk(raw_bytes, metadata):
+    """Decode an ITK-order buffer into a (C, Z, Y, X) numpy array.
+
+    ITK images store voxels with **X varying fastest** (``offset =
+    x + X*y + X*Y*z``), and LaTIM-SNAP uploads that buffer verbatim with
+    ``"layout": "itk"`` and ``dimensions = [X, Y, Z]``. ``decode_raw`` above
+    reshapes to ``(C, X, Y, Z)``, i.e. it reads *Z* as the fastest axis (the
+    MONAI/nibabel convention) -- correct for its own ``encode_raw`` output, but
+    a wholesale permutation of an ITK buffer. Reshaping to ``(C, Z, Y, X)``
+    instead gives exactly the ITK memory layout back.
+    """
+    if "component_type" not in metadata:
+        raise ValueError("metadata missing 'component_type'")
+    dtype = NUMPY_DTYPES.get(metadata.get("component_type", "float32"))
+    if dtype is None:
+        raise ValueError("unsupported component_type")
+    dims = [int(d) for d in metadata.get("dimensions", [])]
+    comps = int(metadata.get("components_per_pixel", 1))
+    if len(dims) != 3:
+        raise ValueError("expected 3D dimensions")
+    x, y, z = dims
+    total = x * y * z * comps
+    if len(raw_bytes) != total * dtype.itemsize:
+        raise ValueError(
+            "raw buffer size mismatch: got %d bytes, expected %d"
+            % (len(raw_bytes), total * dtype.itemsize))
+    return np.frombuffer(raw_bytes, dtype=dtype).reshape([comps, z, y, x])
+
+
+def encode_result_itk(volume, base_metadata=None):
+    """Encode a (C, Z, Y, X) array as an ITK-order result (X fastest).
+
+    The client memcpy's the payload straight into an ITK image whose size is
+    ``metadata["dimensions"]`` (ITK order, [X, Y, Z]), so the buffer must be
+    laid out with X fastest.
+    """
+    volume = np.ascontiguousarray(volume, dtype=volume.dtype)
+    c = int(volume.shape[0])
+    z, y, x = [int(s) for s in volume.shape[1:]]
+    payload = gzip_bytes(volume.tobytes())
+    metadata = {
+        "dimensions": [x, y, z],
+        "components_per_pixel": c,
+        "component_type": dtype_name(volume.dtype),
+    }
+    if base_metadata:
+        ans = dict(base_metadata)
+        ans.update(metadata)
+        metadata = ans
+    return {
+        "result": base64.b64encode(payload).decode("ascii"),
+        "metadata": metadata,
+    }

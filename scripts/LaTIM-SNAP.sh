@@ -18,6 +18,16 @@
 set -e
 here=$(dirname "$(readlink -f "$0")")
 
+# Run the server code that ships WITH this bundle, not whatever latimsnap_i2i
+# copy the Python venv happens to contain. A venv is created once by
+# "Set up Python packages ..." and reused across app versions, so it can hold
+# an older server; an older server mis-converts the ITK <-> model axis order,
+# which is silent but renders the result as a grid of repeated FOV discs.
+# Only `latimsnap_i2i` is shadowed - dependencies still come from the venv.
+if [ -d "$here/share/latimsnap-i2i" ]; then
+    export PYTHONPATH="$here/share/latimsnap-i2i${PYTHONPATH:+:$PYTHONPATH}"
+fi
+
 if [ "${SNAP_GL_HARDWARE:-0}" != "1" ]; then
     export __GLX_VENDOR_LIBRARY_NAME=mesa
     export LIBGL_ALWAYS_SOFTWARE=1

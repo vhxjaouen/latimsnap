@@ -39,9 +39,15 @@ def _client(tmp_path):
 def _upload_and_run(client, vol_xyz, spacing=(3.0, 1.0, 1.0)):
     from latimsnap_i2i.imgcodec import encode_raw
 
-    sid = client.get("/start_session").json()["session_id"]
+    # Legacy codec order (no "layout": "itk"): encode_raw()/decode_raw() are a
+    # consistent pair, so this path keeps (C, X, Y, Z) with Z fastest.
     raw, meta = encode_raw(vol_xyz)
-    meta.update({"spacing": list(spacing), "origin": [0.0, 0.0, 0.0], "layout": "itk"})
+    meta.update({"spacing": list(spacing), "origin": [0.0, 0.0, 0.0]})
+    return _upload_and_run_raw(client, raw, meta)
+
+
+def _upload_and_run_raw(client, raw, meta):
+    sid = client.get("/start_session").json()["session_id"]
     r = client.post("/upload_raw/%s" % sid,
                     files={"file": ("v.gz", gzip.compress(raw))},
                     data={"metadata": json.dumps(meta)})
@@ -78,7 +84,8 @@ def spy(monkeypatch):
     return seen
 
 
-def test_model_receives_z_y_x_and_result_is_x_fastest(tmp_path, spy):
+def test_legacy_codec_layout_roundtrip(tmp_path, spy):
+    """The non-ITK path (encode_raw/decode_raw) still round-trips as before."""
     from latimsnap_i2i.imgcodec import decode_raw
 
     # Distinct extents so that any axis mix-up changes the shape, and unique
@@ -100,3 +107,53 @@ def test_model_receives_z_y_x_and_result_is_x_fastest(tmp_path, spy):
     out = decode_raw(gzip.decompress(base64.b64decode(d["result"])), d["metadata"])
     assert out.shape == vol_xyz.shape
     assert np.array_equal(out, vol_xyz)
+
+
+def test_itk_layout_buffer_is_x_fastest(tmp_path, monkeypatch):
+    """LaTIM-SNAP uploads the raw ITK buffer (X fastest) and reads the result
+    the same way. Both directions must be exact for a non-cubic volume.
+
+    This is the case that was broken and shipped: the server decoded the ITK
+    buffer as if Z were the fastest axis, so every model saw a permuted volume
+    (visible as the FOV repeated in a grid) while `identity` still round-tripped
+    -- the permutations compose to a no-op for a pass-through model.
+    """
+    from latimsnap_i2i import server as server_mod
+
+    seen = []
+
+    class SpyRunner:
+        def __init__(self, spec):
+            self.spec = spec
+
+        def load(self):
+            pass
+
+        def run(self, vol, progress=lambda f: None, spatial_override=None, spacing=None):
+            seen.append(np.array(vol, copy=True))
+            return np.array(vol, copy=True)
+
+    monkeypatch.setattr(server_mod, "ModelRunner", SpyRunner)
+
+    # Non-cubic, distinct extents, unique values: any permutation is visible.
+    X, Y, Z = 40, 24, 16
+    vol_zyx = np.arange(Z * Y * X, dtype=np.float32).reshape(Z, Y, X)
+    meta = {
+        "dimensions": [X, Y, Z],           # ITK order
+        "components_per_pixel": 1,
+        "component_type": "float32",
+        "spacing": [1.2, 1.2, 1.5],
+        "layout": "itk",
+    }
+    d = _upload_and_run_raw(_client(tmp_path), vol_zyx.tobytes(), meta)
+
+    # 1. The model got the volume ITK actually holds: (C, Z, Y, X).
+    assert len(seen) == 1
+    assert seen[0].shape == (1, Z, Y, X)
+    assert np.array_equal(seen[0][0], vol_zyx)
+
+    # 2. The result is an X-fastest buffer whose dims are [X, Y, Z].
+    assert d["metadata"]["dimensions"] == [X, Y, Z]
+    buf = gzip.decompress(base64.b64decode(d["result"]))
+    assert len(buf) == Z * Y * X * 4
+    assert np.array_equal(np.frombuffer(buf, np.float32).reshape(Z, Y, X), vol_zyx)

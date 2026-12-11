@@ -13,7 +13,8 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse
 
 from latimsnap_i2i import __version__
-from latimsnap_i2i.imgcodec import decode_raw, encode_result, gunzip_bytes
+from latimsnap_i2i.imgcodec import (
+    decode_raw, decode_raw_itk, encode_result, encode_result_itk, gunzip_bytes)
 from latimsnap_i2i.jobs import JobManager
 from latimsnap_i2i.model_loader import ModelRunner, load_model_specs
 
@@ -182,16 +183,21 @@ def create_app(models_dir=None):
         # Re-decode the source volume each run.
         try:
             raw = gunzip_bytes(cached["payload"])
-            src = decode_raw(raw, cached["metadata"])   # (C, X, Y, Z)
+            # ITK-layout uploads (from LaTIM-SNAP) are X-fastest buffers with
+            # dimensions=[X,Y,Z]; decode them straight into (C, Z, Y, X). The
+            # legacy codec path (encode_raw/decode_raw) reads Z as the fastest
+            # axis, so using it here permuted the volume -- and because the two
+            # conversions are inverse, an `identity` model round-tripped
+            # perfectly while every real model got scrambled voxels (the FOV
+            # showed up repeated/tiled in the viewer).
+            is_itk = str(cached["metadata"].get("layout", "")).lower() == "itk"
+            if is_itk:
+                src = decode_raw_itk(raw, cached["metadata"])     # (C, Z, Y, X)
+            else:
+                src = decode_raw(raw, cached["metadata"])         # (C, X, Y, Z)
+                src = np.transpose(src, (0, 3, 2, 1)).copy()      # -> (C, Z, Y, X)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=400, detail="failed to decode source: %s" % exc)
-
-        # decode_raw gives (C, X, Y, Z); the models' native layout is the MONAI
-        # (C, Z, Y, X). Normalise ONCE here instead of per-path: the old ITK
-        # branch reshaped into a (C,X,Y,Z) array holding (Z,Y,X) content, which
-        # made `_run_plane` (axis 4 = "axial") and `_run_patches` (axis 1)
-        # disagree -- the 3-D path then put the 8-slice slab on the wrong axis.
-        src = np.transpose(src, (0, 3, 2, 1)).copy()      # -> (C, Z, Y, X)
 
         job = state.jobs.create(session_id, model)
 
@@ -208,12 +214,13 @@ def create_app(models_dir=None):
             if outp.ndim == 3:
                 outp = outp[None, ...]
 
-            # Undo the single layout transpose: (OC, Z, Y, X) -> (OC, X, Y, Z),
-            # the layout encode_result()/the client expect.
-            outp = np.transpose(outp, (0, 3, 2, 1))
-            # Carry the source geometry (spacing/origin/direction) so the
-            # result registers in the same space as the source image.
-            return encode_result(outp, base_metadata=cached["metadata"])
+            # Undo the layout used on the way in. The models work in
+            # (OC, Z, Y, X); the client expects an ITK-order buffer (X fastest)
+            # with dimensions=[X,Y,Z], so the "itk" branch must NOT transpose.
+            if is_itk:
+                return encode_result_itk(outp, base_metadata=cached["metadata"])
+            return encode_result(np.transpose(outp, (0, 3, 2, 1)),
+                                 base_metadata=cached["metadata"])
 
         state.jobs.submit(job, _work)
         return {"job_id": job.job_id}
