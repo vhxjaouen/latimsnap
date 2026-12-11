@@ -29,6 +29,13 @@ def main(argv=None):
     if args.use_colors:
         os.environ.setdefault("FORCE_COLOR", "1")
 
+    # Otherwise only WARNING+ reaches the console (uvicorn configures its own
+    # loggers), so the useful "onnx providers active: [...] (GPU free memory:
+    # ...)" line would be invisible in the app's server-output panel.
+    logging.basicConfig(
+        level=getattr(logging, str(args.log_level).upper(), logging.INFO),
+        format="%(levelname)s %(name)s: %(message)s")
+
     if args.setup_only:
         from latimsnap_i2i.datasets import check_environment
         check_environment()

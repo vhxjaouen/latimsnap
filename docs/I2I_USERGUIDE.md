@@ -199,6 +199,36 @@ input.
 | Model files (`.onnx`/`.json`) | local `--models-dir` / package models | must be **on the remote** |
 | Server log | shown in the Deep Learning panel | check the remote console |
 
+### Run the server as a service (recommended for a GPU host)
+
+So the tunnel has something to connect to after a reboot / logout:
+
+```ini
+# ~/.config/systemd/user/latimsnap-i2i.service
+[Unit]
+Description=LaTIM-SNAP image-to-image (CBCT->CT) inference server
+
+[Service]
+WorkingDirectory=<checkout>/Python/latimsnap_i2i
+Environment=PYTHONPATH=<checkout>/Python/latimsnap_i2i
+Environment=LD_LIBRARY_PATH=<venv>/lib/python3.X/site-packages/nvidia/cu13/lib:<venv>/lib/python3.X/site-packages/nvidia/cudnn/lib
+ExecStart=<venv>/bin/python -m latimsnap_i2i --host 127.0.0.1 --port 8912
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now latimsnap-i2i
+loginctl enable-linger $USER          # survive logout
+journalctl --user -u latimsnap-i2i -f # "onnx providers active: ['CUDAExecutionProvider', ...]"
+```
+
+It must stay on `127.0.0.1`: the server has no authentication. Clients reach it
+through the app's SSH tunnel or `ssh -N -L 8912:127.0.0.1:8912 user@gpu-host`.
+
 **Which machine runs inference is whichever machine runs the server process.**
 The client never loads the model, so a laptop with no GPU is a first-class
 client: configure the GPU host once (below) and select it in
