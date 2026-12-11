@@ -71,19 +71,46 @@ venv's `nvidia/*/lib` so onnxruntime finds CUDA with no system toolkit.
 ### 3. Models
 
 The server lists models from its `--models-dir` (default: the installed
-`latimsnap_i2i/models/`, which ships six CBCT→CT **RRDB** models plus a generic
-`mr_to_ct` and an `identity` smoke test). A model is a pair: `<id>.json` (the
-card) + `<id>.onnx` (the weights). Add your own by dropping a pair in that
-folder, or start the server with `--models-dir /path/to/specs`. A card can be
-hidden with `"enabled": false`.
+`latimsnap_i2i/models/`). A model is a pair: `<id>.json` (the card) +
+`<id>.onnx` (the weights). Add your own by dropping a pair in that folder, or
+start the server with `--models-dir /path/to/specs`. A card can be hidden with
+`"enabled": false`.
+
+The shipped set is **14 cards, 12 with weights**:
+
+| family | `spatial.mode` | notes |
+|---|---|---|
+| 11 × CBCT→CT 2-D (`cbct2ct_rrdb*`, `cbct2ct_resnet_a025_e*`) | `slice` | per-axial-slice, `dim: 2` |
+| **`cbct2ct_univ_lska_film`** | **`patches`** | **3-D, `dim: 3`, `patch_size: [8,256,256]`, FiLM-conditioned** |
+| `mr_to_ct`, `identity` | `whole` | cards only (no weights): example + contract smoke test |
+
+`cbct2ct_univ_lska_film` is the universal model (NAFNet-LSKA + physical FiLM,
+14.5 M params) trained across SynthRAD2025 + SynthRAD2023: **44.28 HU** on the
+2025 30-volume split and **90.01 HU** on 2023 (BRAIN 54.6 / PELVIS 59.0). It is
+the only 3-D model and the only one that conditions on the scan: the server
+builds `cond` (19 dims = `log(dx,dy,dz)` + 16 whole-volume CBCT body quantiles)
+**once per volume** from the input itself — no calibration curves, no scanner
+IDs, nothing to configure. It is ~2× slower than the 2-D models because it
+processes `8×256×256` slabs.
 
 The `.onnx` weights are **not tracked by git** (only the JSON cards are), so an
 offsite copy of all cards + weights is kept at
-**`pcloud:models/NextRT/cbct_to_ct/`**. To rebuild the set from scratch:
+**`pcloud:models/NextRT/cbct_to_ct/`**. To (re)download the whole set:
 
 ```bash
 rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models
+curl -s http://127.0.0.1:8912/transfer_models     # confirm what the server serves
 ```
+
+Or fetch a single model:
+
+```bash
+rclone copyto pcloud:models/NextRT/cbct_to_ct/cbct2ct_univ_lska_film.onnx \
+  Python/latimsnap_i2i/latimsnap_i2i/models/cbct2ct_univ_lska_film.onnx
+```
+
+(The shipped bundle already contains the models, so this is only needed if you
+are recreating the working tree or the bundle.)
 
 (The shipped bundle already contains the models, so this is only needed if you
 are recreating the working tree or the bundle.)
