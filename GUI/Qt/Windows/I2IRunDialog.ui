@@ -40,21 +40,38 @@
         </property>
        </widget>
       </item>
-      <item row="1" column="0">
+      <item row="1" column="0" colspan="2">
+       <widget class="QComboBox" name="inServer">
+        <property name="toolTip">
+         <string>Which Image-to-Image server to use. Configure remote GPU servers in Preferences &#8594; Deep Learning.</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2">
+       <widget class="QPushButton" name="btnServerManage">
+        <property name="text">
+         <string>Servers ...</string>
+        </property>
+        <property name="toolTip">
+         <string>Add, edit or remove Image-to-Image servers (local computer or remote GPU host).</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
        <widget class="QPushButton" name="btnServerStart">
         <property name="text">
          <string>Start I2I server</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="1">
+      <item row="2" column="1">
        <widget class="QPushButton" name="btnServerStop">
         <property name="text">
          <string>Stop</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="2">
+      <item row="2" column="2">
        <widget class="QPushButton" name="btnServerSetup">
         <property name="text">
          <string>Set up ...</string>
@@ -76,14 +93,14 @@
      <item row="0" column="1">
       <widget class="QComboBox" name="inLayer"/>
      </item>
-     <item row="1" column="0">
+     <item row="2" column="0">
       <widget class="QLabel" name="lblModel">
        <property name="text">
         <string>Model:</string>
        </property>
       </widget>
      </item>
-     <item row="1" column="1">
+     <item row="2" column="1">
       <widget class="QComboBox" name="inModel"/>
      </item>
      <item row="2" column="1">

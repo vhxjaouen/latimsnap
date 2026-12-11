@@ -1,4 +1,5 @@
 #include "I2IRunDialog.h"
+#include "DeepLearningServerEditor.h"
 #include "ui_I2IRunDialog.h"
 
 #include "ImageToImageModel.h"
@@ -11,6 +12,8 @@
 #include <QTimer>
 #include <QMessageBox>
 #include <QComboBox>
+#include <QSignalBlocker>
+#include <QVBoxLayout>
 #include <QPushButton>
 #include <QVariant>
 #include <QStandardPaths>
@@ -45,6 +48,9 @@ I2IRunDialog::I2IRunDialog(ImageToImageModel *i2iModel, GlobalUIModel *parentMod
   // Make sure this dialog always uses an Image-to-Image server (never the
   // segmentation one), then show its status.
   EnsureI2IServerSelected();
+  PopulateServers();
+  connect(ui->inServer, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, &I2IRunDialog::onServerSelectionChanged);
   RefreshServerStatus();
   m_ServerStatusTimer->start();
 
@@ -102,12 +108,137 @@ I2IRunDialog::EnsureI2IServerSelected()
   if(!dls)
     return false;
 
-  // Select (or create) a LOCAL Image-to-Image server entry. FindOrAddLocalServer
-  // selects it, so GetActiveServerURL() now refers to an I2I server.
+  // Keep whatever server the user already selected, as long as it is an
+  // Image-to-Image one - it may well be a REMOTE GPU host. Only create a local
+  // entry when no I2I server is configured at all.
+  auto *props = dls->GetServerProperties();
+  if(props && props->GetTaskType() == DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE)
+    {
+    PopulateServers();
+    return true;
+    }
+
   dls->FindOrAddLocalServer(
       DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE,
       GetDefaultVEnvPath().toStdString());
+  PopulateServers();
   return true;
+}
+
+int
+I2IRunDialog::GetServerCount() const
+{
+  auto *dls = GetDLSModel();
+  if(!dls || !dls->GetServerModel())
+    return 0;
+  int cur = -1;
+  DeepLearningSegmentationModel::ServerDomain dom;
+  if(!dls->GetServerModel()->GetValueAndDomain(cur, &dom))
+    return 0;
+  int n = 0;
+  for(auto it = dom.begin(); it != dom.end(); ++it, ++n)
+    ;
+  return n;
+}
+
+bool
+I2IRunDialog::IsRemoteServer() const
+{
+  auto *dls = GetDLSModel();
+  auto *props = dls ? dls->GetServerProperties() : nullptr;
+  return props && props->GetRemoteConnection();
+}
+
+void
+I2IRunDialog::PopulateServers()
+{
+  auto *dls = GetDLSModel();
+  if(!dls || !dls->GetServerModel())
+    return;
+
+  QSignalBlocker blocker(ui->inServer);
+  ui->inServer->clear();
+
+  DeepLearningSegmentationModel::ServerDomain dom;
+  int current = -1;
+  if(!dls->GetServerModel()->GetValueAndDomain(current, &dom))
+    return;
+  int idx = 0;
+  for(auto it = dom.begin(); it != dom.end(); ++it, ++idx)
+    {
+    auto *props = it->GetPointer();
+    if(!props || props->GetTaskType() != DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE)
+      continue;
+    QString name = QString::fromStdString(props->GetNickname());
+    if(name.isEmpty())
+      name = QString::fromStdString(props->GetDisplayName());
+    QString kind;
+    if(props->GetRemoteConnection())
+      kind = props->GetUseSSHTunnel() ? "remote, SSH" : "remote";
+    else
+      kind = "this computer";
+    ui->inServer->addItem(QString("%1  [%2]").arg(name, kind), idx);
+    if(idx == current)
+      ui->inServer->setCurrentIndex(ui->inServer->count() - 1);
+    }
+
+  if(ui->inServer->count() == 0)
+    ui->inServer->addItem("(no Image-to-Image server configured - click 'Servers ...')");
+}
+
+void
+I2IRunDialog::onServerSelectionChanged(int)
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    return;
+  QVariant data = ui->inServer->currentData();
+  if(!data.isValid())
+    return;
+  dls->SetServer(data.toInt());
+  dls->SetIsActive(true);
+  RefreshServerStatus();
+  PopulateModels();
+  QTimer::singleShot(1500, this, [this] { PopulateModels(); RefreshServerStatus(); });
+}
+
+void
+I2IRunDialog::on_btnServerManage_clicked()
+{
+  auto *dls = GetDLSModel();
+  if(!dls)
+    return;
+  auto *props = dls->GetServerProperties();
+  if(!props)
+    {
+    // No I2I entry yet: create one (selected immediately), then edit it.
+    auto fresh = DeepLearningServerPropertiesModel::New();
+    fresh->SetTaskType(DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE);
+    dls->UpdateServerProperties(fresh, true);
+    props = dls->GetServerProperties();
+    if(!props)
+      return;
+    }
+  auto *model = props;
+
+  QDialog dlg(this);
+  dlg.setWindowTitle(tr("Image-to-Image server configuration"));
+  auto *editor = new DeepLearningServerEditor(&dlg);
+  editor->SetModel(model);
+  auto *bbox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+  connect(bbox, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(bbox, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  auto *lay = new QVBoxLayout(&dlg);
+  lay->addWidget(editor);
+  lay->addWidget(bbox);
+  if(dlg.exec() == QDialog::Accepted)
+    {
+    dls->UpdateServerProperties(model, false);
+    dls->SetIsActive(true);
+    PopulateServers();
+    RefreshServerStatus();
+    PopulateModels();
+    }
 }
 
 void
@@ -121,6 +252,30 @@ I2IRunDialog::RefreshServerStatus()
     ui->btnServerStop->setEnabled(false);
     return;
     }
+
+  auto *props = dls->GetServerProperties();
+  const bool remote = props && props->GetRemoteConnection();
+
+  if(remote)
+    {
+    // A remote GPU host: nothing to start or install here. The app talks to it
+    // through GetActiveServerURL() (or the SSH tunnel) directly.
+    QString url = QString::fromStdString(dls->GetServerDisplayURL());
+    QString tunnel = (props->GetUseSSHTunnel() && !dls->GetProxyURL().empty())
+                         ? QString(" (tunnel %1)").arg(QString::fromStdString(dls->GetProxyURL()))
+                         : QString();
+    ui->lblServerStatus->setText(
+        QString("Server: %1 [remote]%2").arg(url, tunnel));
+    ui->btnServerStart->setVisible(false);
+    ui->btnServerStop->setVisible(false);
+    ui->btnServerSetup->setVisible(false);
+    ui->btnServerManage->setEnabled(true);
+    return;
+    }
+
+  ui->btnServerStart->setVisible(true);
+  ui->btnServerStop->setVisible(true);
+  ui->btnServerSetup->setVisible(true);
 
   const bool running = dls->IsLocalServerRunning();
   const int port = dls->GetLocalServerPort();
@@ -412,9 +567,15 @@ I2IRunDialog::on_btnRun_clicked()
   // Make sure the local Image-to-Image server is running - start it if needed.
   // (This dialog always uses an I2I server, never the segmentation one.)
   auto *dls = GetDLSModel();
-  if(dls && !dls->IsLocalServerRunning())
+  EnsureI2IServerSelected();
+  if(dls && IsRemoteServer())
     {
-    EnsureI2IServerSelected();
+    // Remote GPU host: just make sure the connection/tunnel is up. A failure
+    // surfaces as a normal transfer error with the server's message.
+    dls->SetIsActive(true);
+    }
+  else if(dls && !dls->IsLocalServerRunning())
+    {
     if(!QFileInfo::exists(GetVEnvPython()))
       {
       ShowError("The Image-to-Image server is not installed yet. "

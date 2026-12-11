@@ -135,8 +135,16 @@ other formats need `SimpleITK` in the venv. `--timepoint N` picks a volume from 
 
 ### 5. Remote access — run inference on another (GPU) machine
 
-In the server editor (**Deep Learning → New.../Edit...**) choose **Connection
-Type = Network connection to GPU server**. ⚠️ **The server has no
+Remote inference needs no local install: a laptop with no GPU can point at a
+beefy box. Configure it once in the server editor (**Deep Learning →
+New.../Edit...**, **Connection Type = Network connection to GPU server**), then
+pick it in **Tools ▸ Image-to-Image… → Server** — the combo lists every
+Image-to-Image entry with `[this computer]` / `[remote]` / `[remote, SSH]`, and
+the local-only buttons (Start / Stop / Set up) disappear for a remote entry, so
+**Run** goes straight to the GPU host. **Servers ...** in that group opens the
+editor (add/edit/replace the target) without leaving the dialog.
+
+Details: choose **Connection Type = Network connection to GPU server**. ⚠️ **The server has no
 authentication** — never expose it publicly. Use an SSH tunnel unless you are on
 a trusted network/VPN.
 

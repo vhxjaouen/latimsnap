@@ -200,7 +200,11 @@ input.
 | Server log | shown in the Deep Learning panel | check the remote console |
 
 **Which machine runs inference is whichever machine runs the server process.**
-The client never loads the model.
+The client never loads the model, so a laptop with no GPU is a first-class
+client: configure the GPU host once (below) and select it in
+**Tools ▸ Image-to-Image… → Server** (the combo lists every Image-to-Image
+server with `[this computer]` / `[remote]` / `[remote, SSH]`; the local
+Start/Stop/Set-up buttons are hidden for a remote entry).
 
 ### Remote, secured (recommended): SSH tunnel
 - On the GPU machine: install venv + `latimsnap_i2i` + `onnxruntime-gpu`, put

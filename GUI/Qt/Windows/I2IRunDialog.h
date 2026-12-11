@@ -1,6 +1,7 @@
 #ifndef I2IRUNDIALOG_H
 #define I2IRUNDIALOG_H
 
+#include <QComboBox>
 #include <QDialog>
 #include <QStringList>
 #include <vector>
@@ -9,6 +10,7 @@
 class GlobalUIModel;
 class ImageToImageModel;
 class DeepLearningSegmentationModel;
+class DeepLearningServerPropertiesModel;
 class QTimer;
 
 namespace Ui
@@ -35,6 +37,8 @@ private slots:
   void on_btnServerStart_clicked();
   void on_btnServerStop_clicked();
   void on_btnServerSetup_clicked();
+  void on_btnServerManage_clicked();
+  void onServerSelectionChanged(int index);
   void RefreshServerStatus();
   void onPoll();
   void on_buttonBox_rejected();
@@ -42,6 +46,13 @@ private slots:
 private:
   void PopulateLayers();
   void PopulateModels();
+  void PopulateServers();
+
+  /** Number of configured servers (for the server picker). */
+  int GetServerCount() const;
+
+  /** Is the currently selected server a remote (network / SSH) host? */
+  bool IsRemoteServer() const;
   void RefreshAxisState();
   std::string GetSelectedAxis() const;
   std::string GetSelectedFusion() const;
