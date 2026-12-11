@@ -258,14 +258,21 @@ I2IRunDialog::RefreshServerStatus()
 
   if(remote)
     {
-    // A remote GPU host: nothing to start or install here. The app talks to it
-    // through GetActiveServerURL() (or the SSH tunnel) directly.
-    QString url = QString::fromStdString(dls->GetServerDisplayURL());
-    QString tunnel = (props->GetUseSSHTunnel() && !dls->GetProxyURL().empty())
-                         ? QString(" (tunnel %1)").arg(QString::fromStdString(dls->GetProxyURL()))
-                         : QString();
-    ui->lblServerStatus->setText(
-        QString("Server: %1 [remote]%2").arg(url, tunnel));
+    // A remote GPU host: nothing to start or install here. Without an SSH
+    // tunnel the app talks to it directly; with one, the tunnel has to be up
+    // (the Deep Learning panel owns it), so say so instead of failing silently.
+    const QString url = QString::fromStdString(dls->GetServerDisplayURL());
+    const bool want_tunnel = props->GetUseSSHTunnel();
+    const QString proxy = QString::fromStdString(dls->GetProxyURL());
+    if(want_tunnel && proxy.isEmpty())
+      ui->lblServerStatus->setText(
+          QString("Server: %1 [remote, SSH] - press 'Reconnect' in "
+                  "Preferences > Deep Learning to open the tunnel").arg(url));
+    else if(want_tunnel)
+      ui->lblServerStatus->setText(
+          QString("Server: %1 [remote, SSH] via tunnel %2").arg(url, proxy));
+    else
+      ui->lblServerStatus->setText(QString("Server: %1 [remote]").arg(url));
     ui->btnServerStart->setVisible(false);
     ui->btnServerStop->setVisible(false);
     ui->btnServerSetup->setVisible(false);
@@ -570,9 +577,18 @@ I2IRunDialog::on_btnRun_clicked()
   EnsureI2IServerSelected();
   if(dls && IsRemoteServer())
     {
-    // Remote GPU host: just make sure the connection/tunnel is up. A failure
-    // surfaces as a normal transfer error with the server's message.
+    // Remote GPU host: make sure it is reachable. The SSH tunnel is owned by the
+    // Deep Learning panel, so if one is configured but not open, send the user
+    // there rather than failing with a mysterious network error.
     dls->SetIsActive(true);
+    auto *rp = dls->GetServerProperties();
+    if(rp && rp->GetUseSSHTunnel() && dls->GetProxyURL().empty())
+      {
+      ShowError("The SSH tunnel to the remote Image-to-Image server is not open.\n\n"
+                "Open Preferences > Deep Learning, press 'Reconnect', then return "
+                "here and press Run again.");
+      return;
+      }
     }
   else if(dls && !dls->IsLocalServerRunning())
     {
