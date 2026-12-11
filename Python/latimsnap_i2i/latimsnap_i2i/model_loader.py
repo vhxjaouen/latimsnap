@@ -128,6 +128,7 @@ def _infer_dim_from_model(spec):
         model = onnx.load(path, load_external_data=False)
         for inp in model.graph.input:
             rank = len(inp.type.tensor_type.shape.dim)
+            # A rank-2 input is the FiLM conditioning vector, not the image.
             if rank in (4, 5):
                 return rank - 2
     except Exception:  # noqa: BLE001
@@ -216,85 +217,173 @@ def _load_torch(spec, progress):
     return _run, None
 
 
+
+# ---------------------------------------------------------------------------
+# FiLM conditioning for 3-D universal models
+# ---------------------------------------------------------------------------
+
+def _cbct_volume_quantiles(vol_norm, n_quantiles=16, body_threshold_norm=-0.975):
+    """Whole-volume CBCT body intensity quantiles in normalized [-1, 1] space.
+
+    Bit-faithful port of ``nextrt.data.dataset.compute_cbct_quantiles`` so the
+    server feeds the model exactly the conditioning it was trained with: stride
+    the flattened volume to <=400k samples, keep voxels above air
+    (-0.975 == -950 HU for [-1000, 3000]), then the 2%..98% quantiles.
+    Uses ONLY the input CBCT -- no mask, no CT, no patient-specific fitting.
+    """
+    import numpy as np
+
+    arr = np.clip(np.asarray(vol_norm, dtype=np.float32), -1.0, 1.0)
+    flat = arr.ravel()
+    step = max(1, flat.size // 400_000)
+    sub = flat[::step]
+    body = sub[sub > float(body_threshold_norm)]
+    if body.size < 100:
+        body = sub
+    probs = np.linspace(0.02, 0.98, int(n_quantiles))
+    return np.quantile(body, probs).astype(np.float32)
+
+
+def _build_cond(vol_norm, cond_cfg, spacing=None):
+    """Assemble the (1, D) conditioning tensor described by a spec's `conditioning`."""
+    import numpy as np
+
+    if not cond_cfg:
+        return None
+    kind = cond_cfg.get("type")
+    if kind != "cbct_volume_quantiles":
+        raise ValueError("unknown conditioning type %r" % kind)
+    n_q = int(cond_cfg.get("n_quantiles", 16))
+    thresh = float(cond_cfg.get("body_threshold_norm", -0.975))
+    q = _cbct_volume_quantiles(vol_norm, n_q, thresh)
+    if cond_cfg.get("spacing_log", True):
+        sp = spacing[:3] if spacing else (1.0, 1.0, 3.0)
+        logsp = np.log(np.clip(np.asarray(sp, dtype=np.float32), 0.1, 20.0))
+        vec = np.concatenate([logsp, q]).astype(np.float32)
+    else:
+        vec = q.astype(np.float32)
+    return vec[None, :]
+
 # ---------------------------------------------------------------------------
 # Spatial execution (whole-volume vs patches)
 # ---------------------------------------------------------------------------
 
 def _run_inference(runner, input_name, vol, output_channels, progress,
-                   spatial):
-    """vol: (1, C, Z, Y, X) float32. Returns (1, OC, Z, Y, X)."""
+                   spatial, cond=None, cond_name=None):
+    """vol: (1, C, Z, Y, X) float32. Returns (1, OC, Z, Y, X).
+
+    ``cond`` is an optional (1, D) conditioning vector for FiLM models. It is
+    computed ONCE per volume by the caller from the whole normalized image and
+    forwarded unchanged to every patch, because the model was trained with
+    whole-volume statistics (see ``_cbct_volume_quantiles``).
+    """
     mode = spatial.get("mode", "whole")
     if mode == "slice":
         return _run_slice(runner, input_name, vol, output_channels,
                           progress, spatial)
     if mode == "whole":
         progress(0.35)
-        out = _run_once(runner, input_name, vol, output_channels)
+        out = _run_once(runner, input_name, vol, output_channels,
+                        cond=cond, cond_name=cond_name)
         progress(0.85)
         return out
 
     if mode == "patches":
         return _run_patches(runner, input_name, vol, output_channels,
-                            progress, spatial)
+                            progress, spatial, cond=cond, cond_name=cond_name)
 
     raise ValueError("unknown spatial mode %r" % mode)
 
 
-def _run_once(runner, input_name, vol, output_channels):
+def _run_once(runner, input_name, vol, output_channels,
+              cond=None, cond_name=None):
     if input_name is None:  # torch runner
-        out = runner(vol)
+        out = runner(vol, cond) if cond is not None else runner(vol)
         return out
     # onnx runner
-    out = runner.run(None, {input_name: vol})
+    feed = {input_name: vol}
+    if cond is not None and cond_name:
+        feed[cond_name] = cond
+    out = runner.run(None, feed)
     return np.asarray(out[0])
 
 
-def _run_patches(runner, input_name, vol, output_channels, progress, spatial):
+def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
+                 cond=None, cond_name=None):
     import numpy as np
     c, z, y, x = vol.shape[1:]
     pz, py, px = spatial.get("patch_size", [min(z, 64), min(y, 64), min(x, 64)])
     overlap = float(spatial.get("overlap", 0.25))
+
+    # Blending weights, matched EXACTLY to nextrt.validate.predict_volume_3d:
+    #   * in-plane : Gaussian, sigma = patch * sigma_scale (0.125), the 2-D map
+    #                normalised by its max and floored at 1e-3 (MONAI-style);
+    #   * through-plane: Gaussian with sigma = (patch_z - 1) / 4 in slice units
+    #                (== the 0.5 sigma used in normalised [-1,1] coordinates),
+    #                NOT floored.
+    # The previous version used pl * 0.125 on every axis and floored the 3-D
+    # product, which down-weighted slab borders ~4x more than the research
+    # pipeline and cost ~2.9 HU of MAE on a real volume.
+    sigma_scale = float(spatial.get("sigma_scale", 0.125))
+    sigma_scale_z = float(spatial.get("sigma_scale_z", 0.0))
+
+    def _g1d(pl, sigma):
+        if pl <= 1:
+            return np.ones((pl,), dtype=np.float32)
+        coords = np.arange(pl, dtype=np.float32) - (pl - 1) / 2.0
+        g = np.exp(-0.5 * (coords / max(sigma, 1e-6)) ** 2).astype(np.float32)
+        return g / g.max()
+
+    sz = (sigma_scale_z * pz) if sigma_scale_z > 0 else max((pz - 1) / 4.0, 1e-3)
+    wz = _g1d(pz, sz)                                    # through-plane, unfloored
+    w_xy = np.clip(np.outer(_g1d(py, py * sigma_scale),
+                            _g1d(px, px * sigma_scale)).astype(np.float32),
+                   1e-3, None)                           # in-plane, floored
+    wy, wx = None, None                                  # built per-chunk below
+
+    # Match nextrt.validate._grid_starts: stride = round(patch*(1-overlap)),
+    # starts = range(0, len - patch, stride) plus a final FLUSH patch so the last
+    # tile lands exactly on the border. The previous implementation stepped
+    # `range(0, len, stride)` and zero-filled clipped tiles -- and 0.0 in
+    # normalized space is +1000 HU, i.e. a bright fake border fed to the model.
+    pad_z, pad_y, pad_x = max(0, pz - z), max(0, py - y), max(0, px - x)
+    if pad_z or pad_y or pad_x:
+        vol = np.pad(vol, ((0, 0), (0, pad_z), (0, pad_y), (0, pad_x)), mode="edge")
+        z, y, x = vol.shape[1:]
     acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
     wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
 
-    def window(pl):
-        # linear ramp weighting for seamless blending
-        if pl <= 1:
-            return np.ones((pl,), dtype=np.float32)
-        ramp = np.linspace(0.0, 1.0, int(pl // 2) + 1)
-        half = np.concatenate([ramp, np.ones(pl - 2 * len(ramp) + 1), ramp[::-1]])
-        half = np.clip(half, 0, 1)
-        return half
+    def _starts(length, patch, overlap_):
+        if length <= patch:
+            return [0]
+        stride = max(1, int(round(patch * (1.0 - overlap_))))
+        out = list(range(0, length - patch, stride))
+        if not out or out[-1] != length - patch:
+            out.append(length - patch)
+        return out
 
-    wz, wy, wx = window(pz), window(py), window(px)
-    w3 = np.einsum("i,j,k->ijk", wz, wy, wx).astype(np.float32)
-
-    starts = []
-    step_z = max(1, int(pz * (1 - overlap)))
-    step_y = max(1, int(py * (1 - overlap)))
-    step_x = max(1, int(px * (1 - overlap)))
-    for zz in range(0, z, step_z):
-        for yy in range(0, y, step_y):
-            for xx in range(0, x, step_x):
-                starts.append((zz, yy, xx))
+    starts = [(zz, yy, xx) for zz in _starts(z, pz, overlap)
+              for yy in _starts(y, py, overlap) for xx in _starts(x, px, overlap)]
 
     total = len(starts)
     for i, (zz, yy, xx) in enumerate(starts):
-        ze = min(zz + pz, z)
-        ye = min(yy + py, y)
-        xe = min(xx + px, x)
-        patch = np.zeros((1, c, pz, py, px), dtype=np.float32)
-        patch[:, :, :ze - zz, :ye - yy, :xe - xx] = vol[:, :, zz:ze, yy:ye, xx:xe]
-        out = _run_once(runner, input_name, patch, output_channels)
-        ps = out.shape
-        # write valid region with patch weights
-        wz_, wy_, wx_ = w3[:ze - zz, :ye - yy, :xe - xx]
-        out_w = out[:, :, :ze - zz, :ye - yy, :xe - xx] * wz_[None, None, :, :, :]
-        acc[:, :, zz:ze, yy:ye, xx:xe] += out_w * wy_[None, None, :, :][..., None] * wx_[None, None, :]
-        wsum[:, :, zz:ze, yy:ye, xx:xe] += (wz_ * wy_ * wx_)[None, None]
+        # In-bounds tiles only -- no zero padding.
+        patch = np.ascontiguousarray(vol[:, :, zz:zz + pz, yy:yy + py, xx:xx + px])
+        out = _run_once(runner, input_name, patch, output_channels,
+                        cond=cond, cond_name=cond_name)
+        # NOTE: this used to unpack a 3-D weight block into three names
+        # (`wz_, wy_, wx_ = w3[...]`), which only works when the slab depth is
+        # exactly 3. Any 3-D model with patch_z != 3 raised
+        # "too many values to unpack". Build the separable weights explicitly.
+        w3_chunk = (wz[:, None, None] * w_xy[None, :, :]).astype(np.float32)
+        acc[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += (
+            out[:, :, :pz, :py, :px] * w3_chunk[None, None])
+        wsum[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += w3_chunk[None, None]
         progress(0.35 + 0.5 * (i + 1) / total)
     wsum = np.maximum(wsum, 1e-8)
-    return acc / wsum
+    res = acc / wsum
+    oz, oy, ox = res.shape[2] - pad_z, res.shape[3] - pad_y, res.shape[4] - pad_x
+    return res[:, :, :oz, :oy, :ox]
 
 
 # ---------------------------------------------------------------------------
@@ -559,7 +648,8 @@ class ModelRunner:
         else:
             raise ValueError("unsupported framework %r" % self.spec.framework)
 
-    def run(self, vol, progress=lambda f: None, spatial_override=None):
+    def run(self, vol, progress=lambda f: None, spatial_override=None,
+            spacing=None):
         """vol: (C, Z, Y, X) float32. Returns (OC, Z, Y, X) float32.
 
         ``spatial_override`` optionally overrides entries of the spec's
@@ -587,8 +677,14 @@ class ModelRunner:
         progress(0.12)
 
         inp = vol[None, ...]  # (1, C, Z, Y, X)
+        # FiLM conditioning: built ONCE per volume from the whole normalized
+        # image (not per patch), then forwarded unchanged to every patch call.
+        cond_cfg = spec.spec.get("conditioning") or {}
+        cond = _build_cond(vol, cond_cfg, spacing=spacing)
+        cond_name = cond_cfg.get("input_name", "cond") if cond is not None else None
         out = _run_inference(self._runner, self._input_name, inp,
-                             spec.output_channels, progress, spatial)
+                             spec.output_channels, progress, spatial,
+                             cond=cond, cond_name=cond_name)
         out = np.asarray(out[0])  # (OC, Z, Y, X)
         out = _apply_postprocess(spec.postprocess.get("type"), spec.postprocess, out)
         out = np.asarray(out, dtype=np.float32)

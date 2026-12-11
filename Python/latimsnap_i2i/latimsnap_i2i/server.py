@@ -202,7 +202,11 @@ def create_app(models_dir=None):
             runner = ModelRunner(spec)
             runner.load()
 
-            outp = runner.run(src, progress, spatial_override=spatial_override)  # (OC, X, Y, Z)
+            # Pass the source spacing: FiLM models condition on
+            # log(dx), log(dy), log(dz) as the first 3 dims of `cond`.
+            spacing = cached["metadata"].get("spacing")
+            outp = runner.run(src, progress, spatial_override=spatial_override,
+                              spacing=spacing)  # (OC, X, Y, Z)
             # Ensure at least one channel if the model returned a bare scalar vol.
             if outp.ndim == 3:
                 outp = outp[None, ...]

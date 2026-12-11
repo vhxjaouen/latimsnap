@@ -1,0 +1,59 @@
+{
+  "id": "cbct2ct_univ_lska_film",
+  "name": "CBCT->CT universal NAFNet-LSKA+FiLM (2025 44.28 / 2023 90.01 HU)",
+  "framework": "onnx",
+  "model": {
+    "onnx_path": "cbct2ct_univ_lska_film.onnx"
+  },
+  "input_channels": 1,
+  "output_channels": 1,
+  "preprocessing": {
+    "type": "minmax",
+    "min": -1000.0,
+    "max": 3000.0,
+    "to": [
+      -1,
+      1
+    ]
+  },
+  "postprocessing": {
+    "type": "denorm_minmax",
+    "min": -1000.0,
+    "max": 3000.0
+  },
+  "conditioning": {
+    "type": "cbct_volume_quantiles",
+    "input_name": "cond",
+    "n_quantiles": 16,
+    "body_threshold_norm": -0.975,
+    "spacing_log": true
+  },
+  "spatial": {
+    "mode": "patches",
+    "dim": 3,
+    "patch_size": [
+      8,
+      256,
+      256
+    ],
+    "overlap": 0.25,
+    "padding": "replicate"
+  },
+  "output_dtype": "float32",
+  "training": {
+    "experiment": "univ_warm_lska_film",
+    "hu_clip": [
+      -1000.0,
+      3000.0
+    ],
+    "cond_dim": 19,
+    "metrics": {
+      "synthrad2025_val_30vol_mae_hu": 44.28,
+      "synthrad2023_val_16clean_mae_hu": 59.48,
+      "synthrad2023_brain_clean_mae_hu": 54.6,
+      "synthrad2023_pelvis_mae_hu": 59.0,
+      "psnr_db": 31.51,
+      "ssim": 0.9147
+    }
+  }
+}
