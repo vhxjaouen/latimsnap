@@ -51,6 +51,11 @@ mkdir -p "${SNAP_SHARE}/share/latimsnap-i2i"
 cp -r Python/latimsnap_i2i/. "${SNAP_SHARE}/share/latimsnap-i2i/"
 cp -r Submodules/cbctdenoise  "${SNAP_SHARE}/share/cbctdenoise"
 
+# Command-line inference next to the binary: ./snap-X.Y.Z/nextrt-cbct --model 3d -i in -o out
+# (a symlink; the real script lives in share/latimsnap-i2i/ and finds the venv itself).
+chmod +x "${SNAP_SHARE}/share/latimsnap-i2i/nextrt-cbct"
+ln -sf share/latimsnap-i2i/nextrt-cbct "${SNAP_SHARE}/nextrt-cbct"
+
 # Ship the user guide so Help > "Deep-Learning Servers (I2I) Guide" works offline
 # (the app looks for it under share/latimsnap-i2i/docs/).
 mkdir -p "${SNAP_SHARE}/share/latimsnap-i2i/docs"

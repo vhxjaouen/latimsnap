@@ -154,6 +154,23 @@ The exporter prints the checkpoint structure, **auto-infers the architecture**
 (num_rrdb, dense layers, growth, features), and fails loudly if a `.h5` does
 not match an RRDB generator.
 
+### 4.3b Command line (batch / scripting, no GUI)
+
+The bundle ships `nextrt-cbct`, which runs the same models with the same runner:
+
+```bash
+./snap-4.6.0/nextrt-cbct --list
+./snap-4.6.0/nextrt-cbct --model 2d   -i cbct.nii.gz -o ct_2d.nii.gz
+./snap-4.6.0/nextrt-cbct --model 2.5d -i cbct.nii.gz -o ct_2.5d.nii.gz
+./snap-4.6.0/nextrt-cbct --model 3d   -i cbct.nii.gz -o ct_3d.nii.gz
+```
+
+It uses the venv created by **Set up Python packages …** (searched at the app's
+default location; override with `NEXTRT_VENV=/path/to/venv`), preserves the
+input's geometry and writes `float32` HU. `.nii`/`.nii.gz` natively, other
+formats with `SimpleITK` installed. `--timepoint N` selects a volume in a 4-D
+input.
+
 ### 4.3 Run a transfer
 1. `Tools → Image-to-Image…`.
 2. Choose the **source image** (main image or an overlay) and the **model**.

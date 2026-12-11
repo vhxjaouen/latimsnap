@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# nextrt-cbct - full-volume CBCT -> CT denoising with the models shipped inside
+# LaTIM-SNAP. No GUI, no server:
+#
+#     ./snap-4.6.0/nextrt-cbct --model 3d -i cbct.nii.gz -o ct.nii.gz
+#
+#   --model 2d    VJ016 (fastest)
+#   --model 2.5d  9-slice axial stack
+#   --model 3d    universal 3-D (default)
+#   --list        show the available models
+#
+# Python and onnxruntime come from the deep-learning venv that LaTIM-SNAP
+# creates via "Set up Python packages ...". Override with NEXTRT_VENV=/path/to/venv.
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+
+find_python() {
+  local candidates=(
+    "${NEXTRT_VENV:-}"
+    "${SNAP_VENV:-}"
+    "$HOME/.local/share/LaTIM-SNAP/LaTIM-SNAP/dls_venv"
+    "$HOME/.local/share/itksnap.org/ITK-SNAP/dls_venv"
+    "$here/../../.venv"          # repository / development layout
+    "$here/.venv"
+  )
+  local c exe
+  for c in "${candidates[@]}"; do
+    [ -n "$c" ] || continue
+    for exe in "$c/bin/python" "$c/Scripts/python.exe"; do
+      if [ -x "$exe" ] && "$exe" -c "import numpy, onnxruntime" >/dev/null 2>&1; then
+        printf '%s\n' "$exe"
+        return 0
+      fi
+    done
+  done
+  return 1
+}
+
+PY=$(find_python) || {
+  cat >&2 <<'EOF'
+nextrt-cbct: no Python environment with numpy + onnxruntime was found.
+
+  * If you have never set up the deep-learning server: in LaTIM-SNAP open
+    Tools > Image-to-Image..., choose "Local computer", then
+    "Set up Python packages ..." (creates ~/.local/share/LaTIM-SNAP/LaTIM-SNAP/dls_venv).
+
+  * If your venv lives elsewhere:  NEXTRT_VENV=/path/to/venv nextrt-cbct ...
+EOF
+  exit 1
+}
+
+# Use the server package shipped with this bundle, exactly like the GUI launcher.
+export PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}"
+
+# Let onnxruntime find the CUDA runtime wheels that pip installs inside the venv.
+nv=""
+for d in "$(dirname "$PY")"/../lib/python*/site-packages/nvidia/*/lib; do
+  [ -d "$d" ] && nv="${nv:+$nv:}$d"
+done
+if [ -n "$nv" ]; then
+  export LD_LIBRARY_PATH="$nv${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+exec "$PY" -m latimsnap_i2i.cli "$@"

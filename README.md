@@ -96,6 +96,23 @@ CBCT body quantiles) **once per volume** from the input itself — no calibratio
 curves, no scanner IDs. It is the slowest model (~2× the 2-D ones) because it
 runs `8×256×256` slabs.
 
+### Command line (no GUI, no server)
+
+The bundle also ships a CLI that runs the same models with the same runner:
+
+```bash
+./snap-4.6.0/nextrt-cbct --list
+./snap-4.6.0/nextrt-cbct --model 3d   -i cbct.nii.gz -o ct.nii.gz
+./snap-4.6.0/nextrt-cbct --model 2.5d -i cbct.nii.gz -o ct.nii.gz
+./snap-4.6.0/nextrt-cbct --model 2d   -i cbct.nii.gz -o ct.nii.gz
+```
+
+`--model 2d|2.5d|3d` maps to `cbct2ct_rrdb`, `cbct2ct_2d59`,
+`cbct2ct_univ_lska_film` (a model id works too). It finds the venv created by
+*Set up Python packages …* on its own (`NEXTRT_VENV=/path/to/venv` overrides),
+keeps the input geometry, and writes `float32` HU. `.nii`/`.nii.gz` are handled
+natively; other formats need `SimpleITK` in the venv.
+
 The `.onnx` weights are **not tracked by git** (only the JSON cards are), so an
 offsite copy of all cards + weights is kept at
 **`pcloud:models/NextRT/cbct_to_ct/`**. To (re)download the whole set:
