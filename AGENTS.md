@@ -313,3 +313,33 @@ Verified through the real HTTP path in that venv on a real CBCT volume
 (`/home/jet/DATA/nextrt_cache`, subject `AB_2ABA002`): all three shipped models
 match `ModelRunner.run` **exactly** (0.000 HU) and score 27.9–42.4 HU against
 ground truth; `identity` round-trips bit-exactly.
+
+### 2026-12-11 (later): real cause of the scrambled I2I result — wire format
+
+The venv story above was a red herring (that venv *was* stale, but fixing it did
+not help). The actual bug: **LaTIM-SNAP uploads the raw ITK buffer, which is
+X-fastest (`offset = x + X*y + X*Y*z`), and the server's `decode_raw()` reads it
+as `(C,X,Y,Z)` C-order, i.e. Z-fastest** (the MONAI/nibabel convention). Any
+non-cubic volume was therefore permuted before the model, and the result was
+permuted back the same way — the viewer showed the CBCT FOV repeated/tiled.
+Fixed by `imgcodec.decode_raw_itk()` / `encode_result_itk()` + honouring
+`metadata["layout"] == "itk"` in `server.py` (server-side only; no app rebuild).
+
+Why it hid for so long — keep this in mind when testing this server:
+
+- `encode_raw()` and `decode_raw()` are a **consistent pair**, so any test that
+  uploads `encode_raw()` bytes (i.e. every HTTP test written so far) verifies
+  *nothing* about what LaTIM-SNAP actually sends. Upload raw ITK bytes
+  (`vol_zyx.tobytes()`, `dimensions=[X,Y,Z]`, `"layout": "itk"`) to test it.
+- the two wrong permutations are inverses, so the `identity` card round-trips
+  **unchanged**; a pass-through model cannot detect this class of bug.
+- fed numpy `(C,Z,Y,X)` straight into `ModelRunner.run()` the pipeline is
+  correct, which is why the 0.03 HU parity against nextrt held.
+- a **cubic or square** test volume (e.g. 256x256) hides axis-order bugs;
+  use distinct extents (40x24x16) in tests.
+
+`tests/test_server_layout.py::test_itk_layout_buffer_is_x_fastest` pins it.
+
+The 2026-12-11 stale-venv section above is still valid as defensive work (the
+launcher/binary now pin `share/latimsnap-i2i` on `PYTHONPATH`), but it was not
+the cause of the visible corruption.
