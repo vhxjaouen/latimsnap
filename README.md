@@ -47,8 +47,9 @@ On a Wayland/NVIDIA host the launcher uses software GL by default; set
    server package **bundled in the app** (`share/latimsnap-i2i`) plus
    **`onnxruntime-gpu`** and the CUDA 13 runtime wheels. These `nvidia-*` wheels
    are required for GPU: `onnxruntime-gpu` alone does **not** ship the CUDA
-   libraries, and without them inference silently falls back to CPU (a full
-   volume then takes minutes and the window appears to hang).
+   libraries, and without them inference falls back to CPU — a full volume then
+   takes minutes. The server log states which providers are active and warns
+   loudly when CUDA is not in use.
 3. **Start I2I server** — the status line shows `running on 127.0.0.1:<port>`.
 
 The Deep Learning panel (**Local server → Set up Python packages ...**) does the
@@ -96,55 +97,43 @@ CBCT body quantiles) **once per volume** from the input itself — no calibratio
 curves, no scanner IDs. It is the slowest model (~2× the 2-D ones) because it
 runs `8×256×256` slabs.
 
-### Command line (no GUI, no server)
+**Download the weights** (cards + `.onnx`, no account needed):
 
-The bundle also ships a CLI that runs the same models with the same runner:
+<https://e.pcloud.link/publink/show?code=kZ45K07ZI9z4Fsqh7tRwl0HstK98A8OuBPajXdhCkmrfH4b7zaOz>
+
+The shipped bundle already contains all of them. The `.onnx` weights are **not
+tracked by git** (only the JSON cards are), so an offsite copy also lives at
+`pcloud:models/NextRT/cbct_to_ct/` (~340 MB: 3 cards, 3 `.onnx`, `torch/` with
+the two `.pt` sources of the 2.5-D/3-D exports, and the single VJ016 `.h5` whose
+score matches the shipped card):
+
+```bash
+rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models   # all
+rclone copyto pcloud:models/NextRT/cbct_to_ct/cbct2ct_univ_lska_film.onnx \
+  Python/latimsnap_i2i/latimsnap_i2i/models/cbct2ct_univ_lska_film.onnx                 # one
+curl -s http://127.0.0.1:8912/transfer_models     # what the server actually serves
+```
+
+### 4. Command line (no GUI, no server)
+
+The bundle ships `nextrt-cbct`, which runs the same models with the same runner:
 
 ```bash
 ./snap-4.6.0/nextrt-cbct --list
-./snap-4.6.0/nextrt-cbct --model 3d   -i cbct.nii.gz -o ct.nii.gz
-./snap-4.6.0/nextrt-cbct --model 2.5d -i cbct.nii.gz -o ct.nii.gz
-./snap-4.6.0/nextrt-cbct --model 2d   -i cbct.nii.gz -o ct.nii.gz
+./snap-4.6.0/nextrt-cbct --model 3d   -i cbct.nii.gz -o ct.nii.gz     # universal 3-D
+./snap-4.6.0/nextrt-cbct --model 2.5d -i cbct.nii.gz -o ct.nii.gz     # 9-slice
+./snap-4.6.0/nextrt-cbct --model 2d   -i cbct.nii.gz -o ct.nii.gz     # VJ016
 ```
 
 `--model 2d|2.5d|3d` maps to `cbct2ct_rrdb`, `cbct2ct_2d59`,
-`cbct2ct_univ_lska_film` (a model id works too). It finds the venv created by
+`cbct2ct_univ_lska_film` (a model id works too). It uses the venv created by
 *Set up Python packages …* on its own (`NEXTRT_VENV=/path/to/venv` overrides),
-keeps the input geometry, and writes `float32` HU. `.nii`/`.nii.gz` are handled
-natively; other formats need `SimpleITK` in the venv.
+prints `device : GPU (CUDA)` or a warning if it fell back to CPU, keeps the
+input geometry and writes `float32` HU. `.nii`/`.nii.gz` are handled natively;
+other formats need `SimpleITK` in the venv. `--timepoint N` picks a volume from a
+4-D input.
 
-The `.onnx` weights are **not tracked by git** (only the JSON cards are), so an
-offsite copy of all cards + weights is kept at
-**`pcloud:models/NextRT/cbct_to_ct/`**. To (re)download the whole set:
-
-```bash
-rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models
-curl -s http://127.0.0.1:8912/transfer_models     # confirm what the server serves
-```
-
-Or fetch a single model:
-
-```bash
-rclone copyto pcloud:models/NextRT/cbct_to_ct/cbct2ct_univ_lska_film.onnx \
-  Python/latimsnap_i2i/latimsnap_i2i/models/cbct2ct_univ_lska_film.onnx
-```
-
-(The shipped bundle already contains the models, so this is only needed if you
-are recreating the working tree or the bundle.)
-
-(The shipped bundle already contains the models, so this is only needed if you
-are recreating the working tree or the bundle.)
-
-The **original training checkpoints** (`.h5`, the input to `cbctdenoise-export`)
-are archived at **`pcloud:models/NextRT/cbct_to_ct/checkpoints/`** with the
-directory tree preserved (431 files, ~65 GB; includes the RRDB/ResNet VJ016
-CBCT→CT runs plus other SynthRAD experiments).
-
-```bash
-curl -s http://127.0.0.1:8912/transfer_models      # list what the server serves
-```
-
-### 4. Remote access — run inference on another (GPU) machine
+### 5. Remote access — run inference on another (GPU) machine
 
 In the server editor (**Deep Learning → New.../Edit...**) choose **Connection
 Type = Network connection to GPU server**. ⚠️ **The server has no
@@ -176,7 +165,7 @@ off. Use **Reconnect** on the Deep Learning panel to (re)establish the
 connection — the panel's *Local server* section is only for a server on this
 computer.
 
-### 5. Run a transfer
+### 6. Run a transfer
 
 **Tools ▸ Image-to-Image…** → pick **Source image** and **Model** → **Run**. For
 the 2D slice models you can also choose the **Applying axis**
@@ -186,13 +175,15 @@ on completion the result is added as a new overlay **named after the model**, in
 the source geometry, denormalized back to physical units (e.g. HU). Save it from
 the layer context menu.
 
-### 6. Troubleshooting
+### 7. Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
 | Empty model list | server not running, or `--models-dir` has no valid `.json`+`.onnx`; check `curl /transfer_models` |
 | "Starting the local … server" then nothing | press **Run** again once the status shows *running* |
-| Window hangs / takes minutes | CPU inference — install `onnxruntime-gpu` + the `nvidia-*` wheels where the server runs |
+| Window hangs / takes minutes | CPU inference — the server log then says `onnx providers active: ['CPUExecutionProvider'] … CUDA is NOT in use`. Install `onnxruntime-gpu` + the `nvidia-*` wheels where the server runs |
+| Result looks tiled / the FOV is repeated in a grid | a LaTIM-SNAP **before 2026-12-11** (ITK/axis wire-format bug) or a stale server process: use the current bundle and restart the server (Stop → Run) |
+| Result looks identical to the input | you ran the `identity` smoke-test card |
 | Connection refused | wrong host/port, server not started, or firewall |
 | Wrong intensities | the card's `preprocessing`/`postprocessing` ranges don't match training |
 | SSH connect fails | check key path/username; the client needs outbound SSH |

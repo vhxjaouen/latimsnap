@@ -135,13 +135,21 @@ widget — watch it when things misbehave.
 ### 4.1 Add the server
 1. Preferences → Deep Learning → **New…**, **Task Type = Image-to-Image**,
    set the venv path, connect.
-2. Make the CBCT→CT model visible. The I2I server lists models from its
-   `--models-dir`. Provide yours:
-   - copy `cbct2ct.json` + `cbct2ct.onnx` into
-     `<venv>/lib/python3.12/site-packages/latimsnap_i2i/models/`, **or**
+2. Make the CBCT→CT models visible. The bundle already ships all three
+   (`share/latimsnap-i2i/latimsnap_i2i/models/`); the weights are also published
+   for download here:
+
+   <https://e.pcloud.link/publink/show?code=kZ45K07ZI9z4Fsqh7tRwl0HstK98A8OuBPajXdhCkmrfH4b7zaOz>
+
+   The I2I server lists models from its `--models-dir` (default: the package's
+   `models/`), so you can also:
+   - copy `<id>.json` + `<id>.onnx` into
+     `<venv>/lib/pythonX.Y/site-packages/latimsnap_i2i/models/`, **or**
    - launch with `python -m latimsnap_i2i --models-dir <path>`
      (see §5/§6 for how the server is started).
-3. Reconnect → `Tools → Image-to-Image…` should list **CBCT → CT denoising**.
+3. Reconnect → `Tools → Image-to-Image…` lists **three models**:
+   `cbct2ct_rrdb` (VJ016 2-D), `cbct2ct_2d59` (2.5-D, 9-slice) and
+   `cbct2ct_univ_lska_film` (universal 3-D).
 
 ### 4.2 Export your weights once (research `.h5` → ONNX)
 ```bash
@@ -154,7 +162,15 @@ The exporter prints the checkpoint structure, **auto-infers the architecture**
 (num_rrdb, dense layers, growth, features), and fails loudly if a `.h5` does
 not match an RRDB generator.
 
-### 4.3b Command line (batch / scripting, no GUI)
+### 4.3 Run a transfer
+1. `Tools → Image-to-Image…`.
+2. Choose the **source image** (main image or an overlay) and the **model**.
+3. **Run** → a progress bar tracks the server-side job.
+4. On completion, the result is added as a **new overlay** (“transferred”) in
+   the same space/geometry as the source — denormalized back to physical units
+   (e.g. HU). Save it from the layer context menu.
+
+### 4.4 Command line (batch / scripting, no GUI)
 
 The bundle ships `nextrt-cbct`, which runs the same models with the same runner:
 
@@ -170,14 +186,6 @@ default location; override with `NEXTRT_VENV=/path/to/venv`), preserves the
 input's geometry and writes `float32` HU. `.nii`/`.nii.gz` natively, other
 formats with `SimpleITK` installed. `--timepoint N` selects a volume in a 4-D
 input.
-
-### 4.3 Run a transfer
-1. `Tools → Image-to-Image…`.
-2. Choose the **source image** (main image or an overlay) and the **model**.
-3. **Run** → a progress bar tracks the server-side job.
-4. On completion, the result is added as a **new overlay** (“transferred”) in
-   the same space/geometry as the source — denormalized back to physical units
-   (e.g. HU). Save it from the layer context menu.
 
 ---
 

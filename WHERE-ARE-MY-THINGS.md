@@ -35,6 +35,7 @@ Two independent servers, both default to port **8912**:
 | **Models** used by the I2I server (3: VJ016 2-D, 2.5D-9, universal 3-D) | `Python/latimsnap_i2i/latimsnap_i2i/models/` |
 | Models (2nd copy, research package) | `Submodules/cbctdenoise/specs/` |
 | **Offsite backup of the weights** (the `.onnx` are git-ignored!) | `pcloud:models/NextRT/cbct_to_ct/` — restore ALL with `rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models`, or ONE with `rclone copyto pcloud:models/NextRT/cbct_to_ct/<id>.onnx Python/latimsnap_i2i/latimsnap_i2i/models/<id>.onnx` |
+| **Public download of the models** (cards + `.onnx`) | <https://e.pcloud.link/publink/show?code=kZ45K07ZI9z4Fsqh7tRwl0HstK98A8OuBPajXdhCkmrfH4b7zaOz> |
 | **Original VJ016 training checkpoint** (`.h5`) | `pcloud:models/NextRT/cbct_to_ct/checkpoints/` (one file, `e0007_37.95dB_MAE_38.8`) |
 | **`.pt` checkpoints of the 2.5D and 3-D models** (source of the deployable ONNX) | `pcloud:models/NextRT/cbct_to_ct/torch/` |
 | User guide | `docs/I2I_USERGUIDE.md` (also in the app: **Help ▸ Deep-Learning Servers (I2I) Guide**) |
