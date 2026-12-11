@@ -229,6 +229,12 @@ journalctl --user -u latimsnap-i2i -f # "onnx providers active: ['CUDAExecutionP
 It must stay on `127.0.0.1`: the server has no authentication. Clients reach it
 through the app's SSH tunnel or `ssh -N -L 8912:127.0.0.1:8912 user@gpu-host`.
 
+**Easiest way to point the app at it:** open *Tools → Image-to-Image…* and type
+the URL in the **URL** field, e.g. `http://127.0.0.1:8912` (with
+`ssh -N -L 8912:127.0.0.1:8912 user@gpu-host` running on the client), press
+**Test** — the status line lists the models — then **Run**. Nothing else to
+configure; the field overrides any server entry.
+
 **Which machine runs inference is whichever machine runs the server process.**
 The client never loads the model, so a laptop with no GPU is a first-class
 client: configure the GPU host once (below) and select it in

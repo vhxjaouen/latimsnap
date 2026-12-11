@@ -13,6 +13,14 @@
 #include <QMessageBox>
 #include <QComboBox>
 #include <QSignalBlocker>
+#include <QLineEdit>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QPushButton>
 #include <QVariant>
@@ -184,6 +192,70 @@ I2IRunDialog::PopulateServers()
 
   if(ui->inServer->count() == 0)
     ui->inServer->addItem("(no Image-to-Image server configured - click 'Servers ...')");
+
+  // Show the URL the selected entry resolves to, so it is never a mystery what
+  // Run will talk to (and it stays editable).
+  auto *sp = dls->GetServerProperties();
+  if(sp && !IsRemoteServer())
+    ui->inServerUrl->setText("http://127.0.0.1:" +
+                             QString::number(dls->GetLocalServerPort() > 0
+                                                 ? dls->GetLocalServerPort()
+                                                 : 8912));
+  else if(sp)
+    ui->inServerUrl->setText(QString::fromStdString(
+        !dls->GetProxyURL().empty() ? dls->GetProxyURL() : sp->GetFullURL()));
+}
+
+void
+I2IRunDialog::on_btnServerTest_clicked()
+{
+  QString url = ui->inServerUrl->text().trimmed();
+  if(url.isEmpty())
+    {
+    ShowError("Enter the server URL, e.g. http://127.0.0.1:8912");
+    return;
+    }
+  if(!url.contains("://"))
+    url.prepend("http://");
+  while(url.endsWith("/"))
+    url.chop(1);
+  ui->inServerUrl->setText(url);
+
+  ui->btnServerTest->setEnabled(false);
+  ui->lblServerStatus->setText(QString("Server: contacting %1 ...").arg(url));
+
+  auto *nam = new QNetworkAccessManager(this);
+  QNetworkRequest req(QUrl(url + "/status"));
+  req.setTransferTimeout(8000);
+  auto *reply = nam->get(req);
+  connect(reply, &QNetworkReply::finished, this, [this, reply, url, nam] {
+    ui->btnServerTest->setEnabled(true);
+    reply->deleteLater();
+    nam->deleteLater();
+    if(reply->error() != QNetworkReply::NoError)
+      {
+      m_UrlStatus = QString("Server: cannot reach %1 - %2").arg(url, reply->errorString());
+      ui->lblServerStatus->setText(m_UrlStatus);
+      return;
+      }
+    QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+    QJsonArray models = doc.object().value("models").toArray();
+    QStringList ids;
+    for(const auto &m : models)
+      ids << m.toObject().value("id").toString();
+    if(ids.isEmpty())
+      {
+      m_UrlStatus = QString("Server: %1 is reachable but lists no models").arg(url);
+      ui->lblServerStatus->setText(m_UrlStatus);
+      return;
+      }
+    // Point the transfer at exactly this URL (no server entry required).
+    m_Model->SetServerUrlOverride(url.toStdString());
+    m_UrlStatus = QString("Server: %1 - %2 models (%3)").arg(url)
+                      .arg(ids.size()).arg(ids.join(", "));
+    ui->lblServerStatus->setText(m_UrlStatus);
+    PopulateModels();
+  });
 }
 
 void
@@ -197,6 +269,7 @@ I2IRunDialog::onServerSelectionChanged(int)
     return;
   dls->SetServer(data.toInt());
   dls->SetIsActive(true);
+  m_UrlStatus.clear();
   RefreshServerStatus();
   PopulateModels();
   QTimer::singleShot(1500, this, [this] { PopulateModels(); RefreshServerStatus(); });
@@ -250,6 +323,21 @@ I2IRunDialog::RefreshServerStatus()
     ui->lblServerStatus->setText("Server: deep-learning server model unavailable");
     ui->btnServerStart->setEnabled(false);
     ui->btnServerStop->setEnabled(false);
+    return;
+    }
+
+  // A URL typed in the dialog overrides every entry: show its last test result
+  // and hide the local-server controls (there is nothing to start or install).
+  const std::string override_url = m_Model ? m_Model->GetServerUrlOverride() : std::string();
+  if(!override_url.empty())
+    {
+    ui->lblServerStatus->setText(
+        m_UrlStatus.isEmpty()
+            ? QString("Server: %1 (from the URL field)").arg(QString::fromStdString(override_url))
+            : m_UrlStatus);
+    ui->btnServerStart->setVisible(false);
+    ui->btnServerStop->setVisible(false);
+    ui->btnServerSetup->setVisible(false);
     return;
     }
 
@@ -575,7 +663,24 @@ I2IRunDialog::on_btnRun_clicked()
   // (This dialog always uses an I2I server, never the segmentation one.)
   auto *dls = GetDLSModel();
   EnsureI2IServerSelected();
-  if(dls && IsRemoteServer())
+
+  // An explicit URL in the dialog wins: no entry plumbing, no local server.
+  QString typed = ui->inServerUrl->text().trimmed();
+  if(!typed.isEmpty())
+    {
+    if(!typed.contains("://"))
+      typed.prepend("http://");
+    while(typed.endsWith("/"))
+      typed.chop(1);
+    m_Model->SetServerUrlOverride(typed.toStdString());
+    }
+  else
+    {
+    m_Model->SetServerUrlOverride(std::string());
+    m_UrlStatus.clear();
+    }
+
+  if(dls && typed.isEmpty() && IsRemoteServer())
     {
     // Remote GPU host: make sure it is reachable. The SSH tunnel is owned by the
     // Deep Learning panel, so if one is configured but not open, send the user
@@ -590,7 +695,7 @@ I2IRunDialog::on_btnRun_clicked()
       return;
       }
     }
-  else if(dls && !dls->IsLocalServerRunning())
+  else if(dls && typed.isEmpty() && !dls->IsLocalServerRunning())
     {
     if(!QFileInfo::exists(GetVEnvPython()))
       {

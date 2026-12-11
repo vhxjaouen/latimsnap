@@ -38,6 +38,7 @@ private slots:
   void on_btnServerStop_clicked();
   void on_btnServerSetup_clicked();
   void on_btnServerManage_clicked();
+  void on_btnServerTest_clicked();
   void onServerSelectionChanged(int index);
   void RefreshServerStatus();
   void onPoll();
@@ -85,6 +86,9 @@ private:
   QTimer *m_ServerStatusTimer;
 
   QString m_ActiveModelId;
+
+  /** Last result shown for the URL field (kept across the status timer ticks). */
+  QString m_UrlStatus;
 };
 
 #endif // I2IRUNDIALOG_H

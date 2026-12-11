@@ -135,8 +135,19 @@ other formats need `SimpleITK` in the venv. `--timepoint N` picks a volume from 
 
 ### 5. Remote access — run inference on another (GPU) machine
 
-Remote inference needs no local install: a laptop with no GPU can point at a
-beefy box. Configure it once in the server editor (**Deep Learning →
+**Simplest: type the URL.** The I2I dialog's Server group has a **URL** field
+and a **Test** button. With a forward open —
+
+```bash
+ssh -N -L 8912:127.0.0.1:8912 user@gpu-host     # on the laptop
+```
+
+— put `http://127.0.0.1:8912` in **URL**, press **Test** (the status line then
+lists the models it found), then **Run**. No server entry, no editor, no
+"connection type" to get wrong: whatever is in that field is what Run talks to.
+
+Server entries still exist for the built-in SSH tunnel (below). Remote inference
+needs no local install: a laptop with no GPU can point at a beefy box. Configure it once in the server editor (**Deep Learning →
 New.../Edit...**, **Connection Type = Network connection to GPU server**), then
 pick it in **Tools ▸ Image-to-Image… → Server** — the combo lists every
 Image-to-Image entry with `[this computer]` / `[remote]` / `[remote, SSH]`, and

@@ -88,6 +88,15 @@ public:
   /** True if a transfer is currently in progress. */
   bool IsTransferInProgress() const { return this->GetIsRunning(); }
 
+  /**
+   * Talk to this base URL instead of the one implied by the configured
+   * server entry, e.g. "http://127.0.0.1:8912". Set to an empty string to go
+   * back to the configured entry. This is what the dialog's URL field uses, so
+   * a user can point the transfer at any server without creating an entry.
+   */
+  void SetServerUrlOverride(const std::string &url) { m_ServerUrlOverride = url; }
+  const std::string &GetServerUrlOverride() const { return m_ServerUrlOverride; }
+
 protected:
   ImageToImageModel();
   virtual ~ImageToImageModel();
@@ -96,6 +105,7 @@ protected:
   using RESTSharedDataType = RESTSharedData<DLSServerTraits>;
 
   GlobalUIModel *m_ParentModel;
+  std::string m_ServerUrlOverride;
 
   // model id -> spatial dim (2 or 3), populated by FetchAvailableModels()
   std::map<std::string, int> m_ModelDimension;

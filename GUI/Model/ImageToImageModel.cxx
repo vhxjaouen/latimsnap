@@ -46,6 +46,10 @@ ImageToImageModel::SetSourceImage(ImageWrapperBase *layer)
 std::string
 ImageToImageModel::GetActiveServerURL()
 {
+  // Explicit URL (dialog field) wins over any configured server entry.
+  if(!m_ServerUrlOverride.empty())
+    return m_ServerUrlOverride;
+
   auto *dls = m_ParentModel->GetDeepLearningSegmentationModel();
   if(!dls || !dls->GetServerProperties())
     return std::string();

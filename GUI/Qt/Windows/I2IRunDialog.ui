@@ -57,6 +57,30 @@
         </property>
        </widget>
       </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="lblServerUrl">
+        <property name="text">
+         <string>URL</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="inServerUrl">
+        <property name="placeholderText">
+         <string>http://127.0.0.1:8912</string>
+        </property>
+        <property name="toolTip">
+         <string>Base URL of the inference server used by Run. Works with a local server, an SSH forward, or a remote host - no entry needed.</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2">
+       <widget class="QPushButton" name="btnServerTest">
+        <property name="text">
+         <string>Test</string>
+        </property>
+       </widget>
+      </item>
       <item row="2" column="0">
        <widget class="QPushButton" name="btnServerStart">
         <property name="text">
