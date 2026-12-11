@@ -120,3 +120,50 @@ def test_run_patches_puts_patch_z_on_axis_1():
         assert shp[2] == 8, f"patch_z must land on Z (axis 2), got {shp}"
         assert shp[3] == 32 and shp[4] == 32
     assert np.allclose(out, vol, atol=1e-5)
+
+
+def test_patch_ladder_retries_with_a_thinner_slab_on_oom():
+    """A shared GPU may not fit an 8-slice slab; the runner must retry with 4
+    and then 2 slices instead of failing the transfer outright."""
+    from latimsnap_i2i import model_loader as ml
+
+    class OomOnce:
+        def __init__(self):
+            self.depths = []
+
+        def run(self, _out, feed):
+            v = feed["input"]
+            self.depths.append(int(v.shape[2]))
+            if len(self.depths) == 1:
+                raise RuntimeError("CUDA failure 2: out of memory")
+            return [np.zeros_like(v[:, :1])]
+
+    spec = ml.ModelSpec({
+        "id": "fake3d", "framework": "onnx", "input_channels": 1, "output_channels": 1,
+        "preprocessing": {"type": "identity"}, "postprocessing": {"type": "identity"},
+        "spatial": {"mode": "patches", "dim": 3, "patch_size": [8, 16, 16],
+                    "overlap": 0.25}})
+    r = ml.ModelRunner(spec)
+    r._runner, r._input_name = OomOnce(), "input"
+
+    out = r.run(np.zeros((1, 8, 16, 16), np.float32))   # (C, Z, Y, X)
+
+    assert r._runner.depths[0] == 8, "first attempt should use the card's slab"
+    assert r._runner.depths[1] == 4, "must retry with a 4-slice slab: %s" % r._runner.depths
+    assert out.shape == (1, 8, 16, 16)
+
+
+def test_oom_detector_recognises_the_bfc_arena_message():
+    """This is the message a full GPU actually produces - it contains neither
+    "out of memory" nor "CUDA failure", so a naive check misses it and the
+    8 -> 4 -> 2 ladder never runs."""
+    from latimsnap_i2i.model_loader import _is_oom
+
+    exc = RuntimeError(
+        "onnxruntime.capi.onnxruntime_pybind11_state.Fail: [ONNXRuntimeError] : 1 : FAIL : "
+        "Non-zero status code returned while running Conv node. Status Message: "
+        "/onnxruntime/core/framework/bfc_arena.cc:360 void* BFCArena::AllocateRawInternal(...) "
+        "Available memory of 62208 is smaller than requested bytes of 134217728")
+    assert _is_oom(exc)
+    assert _is_oom(RuntimeError("CUDA failure 2: out of memory"))
+    assert not _is_oom(RuntimeError("invalid input name: cond"))

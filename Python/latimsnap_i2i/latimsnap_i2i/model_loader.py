@@ -144,6 +144,39 @@ def _dim_is_2d(dim):
 # Framework runners
 # ---------------------------------------------------------------------------
 
+class OutOfMemoryError(RuntimeError):
+    """Raised when an inference attempt exceeds the available VRAM/RAM."""
+
+
+def _gpu_free_memory():
+    """Best-effort free VRAM in bytes (None when nvidia-smi is unavailable)."""
+    try:
+        import subprocess
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            stderr=subprocess.DEVNULL, timeout=5).decode()
+        return int(out.strip().splitlines()[0]) * 1024 * 1024
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# Strings onnxruntime/CUDA/cuDNN use when an allocation fails. The BFC arena one
+# is the most common on a busy GPU and does NOT contain "out of memory":
+#   "Available memory of 62208 is smaller than requested bytes of 134217728"
+_OOM_MARKERS = (
+    "out of memory", "cuda failure", "cudnn_status_alloc_failed", "cublas_status_alloc_failed",
+    "failed to allocate", "could not allocate", "bad_alloc", "oom",
+    "bfc_arena", "available memory of", "smaller than requested",
+    "insufficient memory", "cuda_error_out_of_memory",
+)
+
+
+def _is_oom(exc):
+    """True for the assorted "no memory left" errors onnxruntime can raise."""
+    msg = str(exc).lower()
+    return any(s in msg for s in _OOM_MARKERS)
+
+
 def _load_onnx(spec):
     import onnxruntime as ort
     model_path = _resolve_path(spec, "onnx_path")
@@ -155,7 +188,23 @@ def _load_onnx(spec):
     # Prefer GPU when available. TensorRT is intentionally not listed (it needs
     # a separate install and would otherwise print init errors and fall back).
     if "CUDAExecutionProvider" in ort.get_available_providers():
-        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+        # Lean CUDA memory use: the 3-D model allocates multi-GB activations for
+        # an 8x256x256 slab, and on a shared GPU (e.g. a 16 GB A4000 with other
+        # jobs) the default settings are the difference between working and
+        # "CUDA failure: out of memory".
+        #   * kSameAsRequested: grow the arena by exactly what is asked instead
+        #     of rounding up to the next power of two;
+        #   * HEURISTIC: skip cuDNN's exhaustive algorithm search, which
+        #     allocates large scratch buffers for every candidate kernel.
+        cu_opts = {
+            "arena_extend_strategy": "kSameAsRequested",
+            "cudnn_conv_algo_search": "HEURISTIC",
+            "do_copy_in_default_stream": "1",
+        }
+        limit = os.environ.get("NEXTRT_GPU_MEM_LIMIT")
+        if limit:                     # testing hook: bytes for the ORT arena
+            cu_opts["gpu_mem_limit"] = str(int(limit))
+        providers = [("CUDAExecutionProvider", cu_opts), "CPUExecutionProvider"]
     else:
         providers = ["CPUExecutionProvider"]
     log.info("onnx inference providers requested: %s", providers)
@@ -167,7 +216,9 @@ def _load_onnx(spec):
     # shows the server's stdout in the server output panel.
     active = sess.get_providers()
     if active and active[0] == "CUDAExecutionProvider":
-        log.info("onnx providers active: %s", active)
+        free = _gpu_free_memory()
+        log.info("onnx providers active: %s%s", active,
+                 "" if free is None else "  (GPU free memory: %.1f GB)" % (free / 1e9))
     else:
         log.warning(
             "onnx providers active: %s -- CUDA is NOT in use, inference will be "
@@ -322,6 +373,26 @@ def _run_once(runner, input_name, vol, output_channels,
     return np.asarray(out[0])
 
 
+def _patch_candidates(spatial):
+    """Patch sizes to try, largest first (None for non 3-D-patch models)."""
+    if spatial.get("mode") != "patches":
+        return [None]
+    p = list(spatial.get("patch_size", [8, 256, 256]))
+    pz, py, px = int(p[0]), int(p[1]), int(p[2])
+    out = []
+    z = pz
+    while z >= 2:
+        out.append([z, py, px])
+        z //= 2
+    if pz < 8:                       # card already asks for a thin slab
+        out.insert(0, [pz, py, px])
+    uniq = []
+    for c in out:
+        if c not in uniq:
+            uniq.append(c)
+    return uniq
+
+
 def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
                  cond=None, cond_name=None):
     import numpy as np
@@ -373,7 +444,7 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
         acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
         wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
     except MemoryError:
-        raise RuntimeError(
+        raise OutOfMemoryError(
             "not enough RAM for the 3-D model on a %d x %d x %d volume: it needs "
             "%.1f GB of working buffers (%.1f GB each). Use the 2.5-D model "
             "(--model 2.5d), which runs one slice at a time, or a machine with "
@@ -400,14 +471,14 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
             out = _run_once(runner, input_name, patch, output_channels,
                             cond=cond, cond_name=cond_name)
         except MemoryError:
-            raise RuntimeError(
+            raise OutOfMemoryError(
                 "not enough memory for one 3-D slab (%d x %d x %d) - the GPU/RAM "
                 "is too small for this model (patch %s). Use the 2.5-D model "
                 "(--model 2.5d) instead." % (pz, py, px, list(spatial.get("patch_size", []))))
         except Exception as exc:  # noqa: BLE001
             msg = str(exc)
-            if "out of memory" in msg.lower() or "CUDA failure" in msg:
-                raise RuntimeError(
+            if _is_oom(exc):
+                raise OutOfMemoryError(
                     "inference ran out of memory on a %d x %d x %d slab (3-D model, "
                     "patch %s): %s\nUse the 2.5-D model (--model 2.5d), which needs "
                     "far less memory, or a GPU with more VRAM."
@@ -758,9 +829,27 @@ class ModelRunner:
         cond_cfg = spec.spec.get("conditioning") or {}
         cond = _build_cond(vol, cond_cfg, spacing=spacing)
         cond_name = cond_cfg.get("input_name", "cond") if cond is not None else None
-        out = _run_inference(self._runner, self._input_name, inp,
-                             spec.output_channels, progress, spatial,
-                             cond=cond, cond_name=cond_name)
+        # 3-D models: if the slab does not fit in VRAM, retry with a thinner
+        # slab (8 -> 4 -> 2 slices) instead of failing. The exported graph has a
+        # dynamic depth axis, so this only trades speed and a little blending
+        # quality for being able to run on a shared/small GPU.
+        cands = _patch_candidates(spatial)
+        out = None
+        for i, cand in enumerate(cands):
+            sp = spatial if cand is None else dict(spatial, patch_size=cand)
+            try:
+                out = _run_inference(self._runner, self._input_name, inp,
+                                     spec.output_channels, progress, sp,
+                                     cond=cond, cond_name=cond_name)
+                break
+            except OutOfMemoryError as exc:  # noqa: PERF203
+                if i == len(cands) - 1:
+                    raise
+                log.warning("out of memory for patch_size=%s (%s); retrying with %s",
+                            sp.get("patch_size"), exc, cands[i + 1])
+                progress(0.10)
+        if out is None:      # pragma: no cover - the loop always assigns or raises
+            raise RuntimeError("inference produced no output")
         out = np.asarray(out[0])  # (OC, Z, Y, X)
         out = _apply_postprocess(spec.postprocess.get("type"), spec.postprocess, out)
         out = np.asarray(out, dtype=np.float32)

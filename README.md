@@ -184,6 +184,7 @@ the layer context menu.
 | Window hangs / takes minutes | CPU inference — the server log then says `onnx providers active: ['CPUExecutionProvider'] … CUDA is NOT in use`. Install `onnxruntime-gpu` + the `nvidia-*` wheels where the server runs |
 | Result looks tiled / the FOV is repeated in a grid | a LaTIM-SNAP **before 2026-12-11** (ITK/axis wire-format bug) or a stale server process: use the current bundle and restart the server (Stop → Run) |
 | Result looks identical to the input | you ran the `identity` smoke-test card |
+| 3-D model fails / is slow on a smaller GPU | it now retries with thinner slabs (8→4→2 slices) when VRAM is short — output differs by a few HU from the 8-slice result and is slower; the 2.5-D model needs far less memory at nearly the same quality |
 | Connection refused | wrong host/port, server not started, or firewall |
 | Wrong intensities | the card's `preprocessing`/`postprocessing` ranges don't match training |
 | SSH connect fails | check key path/username; the client needs outbound SSH |
