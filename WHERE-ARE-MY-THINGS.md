@@ -32,11 +32,11 @@ Two independent servers, both default to port **8912**:
 | Python venv (all deps: torch, onnxruntime-gpu, latimsnap_i2i, cbctdenoise…) | `.venv/` |
 | Server launcher (sets CUDA `LD_LIBRARY_PATH`) | `bin/i2i-server` |
 | One-command wrapper | `./run-i2i-server.sh` |
-| **Models** used by the I2I server (12 ONNX: 11 × 2-D + 1 × universal 3-D) | `Python/latimsnap_i2i/latimsnap_i2i/models/` |
+| **Models** used by the I2I server (3: VJ016 2-D, 2.5D-9, universal 3-D) | `Python/latimsnap_i2i/latimsnap_i2i/models/` |
 | Models (2nd copy, research package) | `Submodules/cbctdenoise/specs/` |
 | **Offsite backup of the weights** (the `.onnx` are git-ignored!) | `pcloud:models/NextRT/cbct_to_ct/` — restore ALL with `rclone copy pcloud:models/NextRT/cbct_to_ct Python/latimsnap_i2i/latimsnap_i2i/models`, or ONE with `rclone copyto pcloud:models/NextRT/cbct_to_ct/<id>.onnx Python/latimsnap_i2i/latimsnap_i2i/models/<id>.onnx` |
-| Original training checkpoints (`.h5`) | `/amadeo/DATA/PUBLIC/SynthRAD2025/RESULTS/` |
-| **Offsite backup of the checkpoints** (431 `.h5`, 64.8 GB) | `pcloud:models/NextRT/cbct_to_ct/checkpoints/` (directory tree preserved) |
+| **Original VJ016 training checkpoint** (`.h5`) | `pcloud:models/NextRT/cbct_to_ct/checkpoints/` (one file, `e0007_37.95dB_MAE_38.8`) |
+| **`.pt` checkpoints of the 2.5D and 3-D models** (source of the deployable ONNX) | `pcloud:models/NextRT/cbct_to_ct/torch/` |
 | User guide | `docs/I2I_USERGUIDE.md` (also in the app: **Help ▸ Deep-Learning Servers (I2I) Guide**) |
 
 ### Start the server

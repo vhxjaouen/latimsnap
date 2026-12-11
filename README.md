@@ -76,22 +76,25 @@ The server lists models from its `--models-dir` (default: the installed
 start the server with `--models-dir /path/to/specs`. A card can be hidden with
 `"enabled": false`.
 
-The shipped set is **14 cards, 12 with weights**:
+The shipped set is **three models** (plus an `identity` contract smoke test):
 
-| family | `spatial.mode` | notes |
-|---|---|---|
-| 11 × CBCT→CT 2-D (`cbct2ct_rrdb*`, `cbct2ct_resnet_a025_e*`) | `slice` | per-axial-slice, `dim: 2` |
-| **`cbct2ct_univ_lska_film`** | **`patches`** | **3-D, `dim: 3`, `patch_size: [8,256,256]`, FiLM-conditioned** |
-| `mr_to_ct`, `identity` | `whole` | cards only (no weights): example + contract smoke test |
+| id | size | `spatial` | 2025 val MAE |
+|---|---|---|---|
+| `cbct2ct_rrdb` | 11.5 MB | `mode: slice`, 2-D | VJ016 baseline |
+| **`cbct2ct_2d59`** | 53.3 MB | `mode: slice`, `stack_slices: 9` | **43.55 HU** |
+| **`cbct2ct_univ_lska_film`** | 58.7 MB | `mode: patches`, 3-D, FiLM | **44.28 HU** (2023: 90.01) |
 
-`cbct2ct_univ_lska_film` is the universal model (NAFNet-LSKA + physical FiLM,
-14.5 M params) trained across SynthRAD2025 + SynthRAD2023: **44.28 HU** on the
-2025 30-volume split and **90.01 HU** on 2023 (BRAIN 54.6 / PELVIS 59.0). It is
-the only 3-D model and the only one that conditions on the scan: the server
-builds `cond` (19 dims = `log(dx,dy,dz)` + 16 whole-volume CBCT body quantiles)
-**once per volume** from the input itself — no calibration curves, no scanner
-IDs, nothing to configure. It is ~2× slower than the 2-D models because it
-processes `8×256×256` slabs.
+`cbct2ct_2d59` is a 2.5D model: it sees 9 adjacent axial slices as channels. The
+server builds that stack itself from the card's `stack_slices` — nothing to
+configure.
+
+`cbct2ct_univ_lska_film` is the universal model (NAFNet-LSKA + physical FiLM)
+trained across SynthRAD2025 + SynthRAD2023: **44.28 HU** on the 2025 30-volume
+split and **90.01 HU** on 2023 (BRAIN 54.6 / PELVIS 59.0). It conditions on the
+scan: the server derives `cond` (19 dims = `log(dx,dy,dz)` + 16 whole-volume
+CBCT body quantiles) **once per volume** from the input itself — no calibration
+curves, no scanner IDs. It is the slowest model (~2× the 2-D ones) because it
+runs `8×256×256` slabs.
 
 The `.onnx` weights are **not tracked by git** (only the JSON cards are), so an
 offsite copy of all cards + weights is kept at
