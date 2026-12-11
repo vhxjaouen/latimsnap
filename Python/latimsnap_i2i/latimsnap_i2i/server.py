@@ -186,15 +186,12 @@ def create_app(models_dir=None):
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=400, detail="failed to decode source: %s" % exc)
 
-        # ITK-layout uploads (from LaTIM-SNAP) are stored in a different voxel
-        # axis order than the layout the model was trained on (MONAI/nibabel).
-        # Reorder to the model layout exactly as the offline path does:
-        #   model[X,Y,Z] = raw.reshape(Z,Y,X).transpose(2,1,0)
-        converted_input = False
-        if cached["metadata"].get("layout") == "itk":
-            converted_input = True
-            d0, d1, d2 = src.shape[1], src.shape[2], src.shape[3]
-            src = src[0].reshape(d2, d1, d0).transpose(2, 1, 0)[None].copy()
+        # decode_raw gives (C, X, Y, Z); the models' native layout is the MONAI
+        # (C, Z, Y, X). Normalise ONCE here instead of per-path: the old ITK
+        # branch reshaped into a (C,X,Y,Z) array holding (Z,Y,X) content, which
+        # made `_run_plane` (axis 4 = "axial") and `_run_patches` (axis 1)
+        # disagree -- the 3-D path then put the 8-slice slab on the wrong axis.
+        src = np.transpose(src, (0, 3, 2, 1)).copy()      # -> (C, Z, Y, X)
 
         job = state.jobs.create(session_id, model)
 
@@ -211,17 +208,9 @@ def create_app(models_dir=None):
             if outp.ndim == 3:
                 outp = outp[None, ...]
 
-            # Return the result in the SAME layout the client (source) uses
-            # (ITK), so wrapping it with the source geometry aligns it. The
-            # model output is in MONAI layout; convert it back per channel:
-            #   out_itk = out_monai.transpose(2,1,0).reshape(X,Y,Z)
-            if converted_input:
-                od0, od1, od2 = outp.shape[1], outp.shape[2], outp.shape[3]
-                outp = np.stack([
-                    np.ascontiguousarray(
-                        o.transpose(2, 1, 0).reshape(od0, od1, od2))
-                    for o in outp
-                ])
+            # Undo the single layout transpose: (OC, Z, Y, X) -> (OC, X, Y, Z),
+            # the layout encode_result()/the client expect.
+            outp = np.transpose(outp, (0, 3, 2, 1))
             # Carry the source geometry (spacing/origin/direction) so the
             # result registers in the same space as the source image.
             return encode_result(outp, base_metadata=cached["metadata"])

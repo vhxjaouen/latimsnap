@@ -26,8 +26,12 @@ def test_resolve_axis_planes():
 
 
 def test_in_plane_axes():
-    assert _in_plane_axes(["axial"]) == {0, 1}
-    assert _in_plane_axes(["sagittal"]) == {1, 2}
+    # Volume spatial tuple is (Z, Y, X) => 0/1/2.
+    #   axial    -> constant-Z slices, in-plane (Y, X) = {1, 2}
+    #   coronal  -> constant-Y slices, in-plane (Z, X) = {0, 2}
+    #   sagittal -> constant-X slices, in-plane (Z, Y) = {0, 1}
+    assert _in_plane_axes(["axial"]) == {1, 2}
+    assert _in_plane_axes(["sagittal"]) == {0, 1}
     assert _in_plane_axes(["coronal"]) == {0, 2}
     assert _in_plane_axes(["axial", "sagittal", "coronal"]) == {0, 1, 2}
 
@@ -37,18 +41,18 @@ def test_pad_small_planes_are_background_filled():
     vol = np.full((1, 48, 48, 24), -1000.0, np.float32)
     vol[..., 0] = 500.0  # a spot of real data
 
-    # axial pads only its two in-plane axes (Z, Y); X (the slice axis) stays.
+    # axial: in-plane is (Y, X); Z (the slice axis) stays untouched.
     padded, crop = _pad_slices_to_patch(vol, spatial, _spec(), ["axial"])
-    assert padded.shape == (1, 256, 256, 24)
-    assert crop == (208, 208, 0)
-    # original data preserved at the lower-left corner, background fills the rest
-    assert np.array_equal(padded[:, :48, :48, :24], vol)
-    assert padded[0, 0, 0, -1] == -1000.0
-
-    # single-plane sagittal pads only (Y, X)
-    padded, crop = _pad_slices_to_patch(vol, spatial, _spec(), ["sagittal"])
     assert padded.shape == (1, 48, 256, 256)
     assert crop == (0, 208, 232)
+    # original data preserved at the lower-left corner, background fills the rest
+    assert np.array_equal(padded[:, :48, :48, :24], vol)
+    assert padded[0, 0, 200, 200] == -1000.0
+
+    # single-plane sagittal: in-plane is (Z, Y)
+    padded, crop = _pad_slices_to_patch(vol, spatial, _spec(), ["sagittal"])
+    assert padded.shape == (1, 256, 256, 24)
+    assert crop == (208, 208, 0)
 
     # all three planes pad every axis
     padded, crop = _pad_slices_to_patch(
@@ -61,17 +65,17 @@ def test_pad_value_from_preprocess_floor():
     spatial = {"mode": "slice", "patch_size": [256, 256]}
     vol = np.zeros((1, 48, 48, 24), np.float32)
     padded, _ = _pad_slices_to_patch(vol, spatial, _spec({"min": -1000.0}), ["axial"])
-    assert padded[0, 200, 5, 0] == -1000.0          # CT background (Z padded)
+    assert padded[0, 5, 200, 200] == -1000.0        # CT background (Y/X padded)
 
     padded_mr, _ = _pad_slices_to_patch(vol, spatial, _spec({"min": 0.0}), ["axial"])
-    assert padded_mr[0, 200, 5, 0] == 0.0           # MR background
+    assert padded_mr[0, 5, 200, 200] == 0.0         # MR background
 
 
 def test_pad_skipped_when_axes_large_enough():
     spatial = {"mode": "slice", "patch_size": [256, 256]}
-    vol = np.zeros((1, 512, 512, 128), np.float32)
+    # axial in-plane is (Y, X): both already >= 256 -> no padding (Z can be small)
+    vol = np.zeros((1, 64, 512, 512), np.float32)
     padded, crop = _pad_slices_to_patch(vol, spatial, _spec(), ["axial"])
-    # axial in-plane (Z=512, Y=512) already >= 256 -> no padding
     assert padded.shape == vol.shape
     assert crop == (0, 0, 0)
 

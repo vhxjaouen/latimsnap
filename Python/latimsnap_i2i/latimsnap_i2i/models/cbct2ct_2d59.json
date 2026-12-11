@@ -1,0 +1,54 @@
+{
+  "id": "cbct2ct_2d59",
+  "name": "CBCT->CT 2.5D NAFNet-LSKA 9-slice (2025 43.55 HU)",
+  "framework": "onnx",
+  "model": {
+    "onnx_path": "cbct2ct_2d59.onnx"
+  },
+  "input_channels": 9,
+  "output_channels": 1,
+  "preprocessing": {
+    "type": "minmax",
+    "min": -1000.0,
+    "max": 3000.0,
+    "to": [
+      -1,
+      1
+    ]
+  },
+  "postprocessing": {
+    "type": "denorm_minmax",
+    "min": -1000.0,
+    "max": 3000.0
+  },
+  "spatial": {
+    "mode": "slice",
+    "dim": 2,
+    "patch_size": [
+      256,
+      256
+    ],
+    "plane": "axial",
+    "padding": "replicate",
+    "ensemble_planes": [
+      "axial"
+    ],
+    "ensemble": "none",
+    "overlap": 0.25,
+    "sigma_scale": 0.125,
+    "stack_slices": 9
+  },
+  "output_dtype": "float32",
+  "training": {
+    "experiment": "nafnet2d59_charb_softwin_abthhn",
+    "hu_clip": [
+      -1000.0,
+      3000.0
+    ],
+    "metrics": {
+      "synthrad2025_val_30vol_mae_hu": 43.55,
+      "psnr_db": 33.48,
+      "ssim": 0.9446
+    }
+  }
+}

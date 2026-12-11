@@ -348,8 +348,10 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
     # normalized space is +1000 HU, i.e. a bright fake border fed to the model.
     pad_z, pad_y, pad_x = max(0, pz - z), max(0, py - y), max(0, px - x)
     if pad_z or pad_y or pad_x:
-        vol = np.pad(vol, ((0, 0), (0, pad_z), (0, pad_y), (0, pad_x)), mode="edge")
-        z, y, x = vol.shape[1:]
+        # vol is 5-D (N, C, Z, Y, X) -> the pad spec must have 5 entries.
+        vol = np.pad(vol, ((0, 0), (0, 0), (0, pad_z), (0, pad_y), (0, pad_x)),
+                     mode="edge")
+        _, _, z, y, x = vol.shape
     acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
     wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
 
@@ -445,10 +447,18 @@ def _monai_starts(image_size, patch_size, scan_interval):
 def _in_plane_axes(planes):
     """Spatial axes (Z/Y/X => 0/1/2 of the (Z,Y,X) spatial tuple) windowed
     in-plane per plane."""
+    # Anatomical meaning, with the volume's spatial tuple read as (Z, Y, X):
+    #   axial    -> constant-Z slices, in-plane (Y, X)
+    #   coronal  -> constant-Y slices, in-plane (Z, X)
+    #   sagittal -> constant-X slices, in-plane (Z, Y)
+    # This used to read "axial: slices over X; in-plane (Z, Y)", i.e. the axial
+    # plane was actually a sagittal-ish slab. That also padded the wrong axis
+    # (`_pad_slices_to_patch` grew Z to the 2-D patch size) and disagreed with
+    # every other axis use in this file, which assumes (C, Z, Y, X).
     by_plane = {
-        "axial": {0, 1},     # slices over X; in-plane (Z, Y)
+        "axial": {1, 2},     # slices over Z; in-plane (Y, X)
         "coronal": {0, 2},   # slices over Y; in-plane (Z, X)
-        "sagittal": {1, 2},  # slices over Z; in-plane (Y, X)
+        "sagittal": {0, 1},  # slices over X; in-plane (Z, Y)
     }
     axes = set()
     for p in planes:
@@ -541,23 +551,37 @@ def _run_plane(runner, input_name, vol, output, output_channels, spatial, plane,
     overlap = float(spatial.get("overlap", 0.0))
     sigma_scale = float(spatial.get("sigma_scale", 0.5))
     c = vol.shape[1]
+    # 2.5D: feed the model a stack of `stack_slices` adjacent slices as channels
+    # instead of a single slice. Trained that way (n_slices = model input
+    # channels), replicate-padded at the volume ends. Only meaningful along the
+    # axis the model was trained on, so it is axial-only.
+    stack = int(spatial.get("stack_slices", 1) or 1)
+    half = stack // 2
+    if stack > 1 and plane != "axial":
+        raise ValueError("stack_slices=%d is only supported with plane='axial' "
+                         "(the 2.5D model was trained on axial stacks)" % stack)
     if plane == "axial":
-        n = vol.shape[4]
+        n = vol.shape[2]                      # Z
         for i in range(n):
-            out = _sw2d(runner, input_name, vol[:, :, :, :, i], output_channels, ph, pw, overlap, sigma_scale)
-            output[:, :, :, :, i] = out
+            if stack > 1:
+                idx = np.clip(np.arange(i - half, i + half + 1), 0, n - 1)
+                slab = np.concatenate([vol[:, :, j, :, :] for j in idx], axis=1)
+            else:
+                slab = vol[:, :, i, :, :]     # (1, C, Y, X)
+            out = _sw2d(runner, input_name, slab, output_channels, ph, pw, overlap, sigma_scale)
+            output[:, :, i, :, :] = out
             progress(pstart + (pend - pstart) * (i + 1) / n)
     elif plane == "coronal":
-        n = vol.shape[3]
+        n = vol.shape[3]                      # Y
         for i in range(n):
             out = _sw2d(runner, input_name, vol[:, :, :, i, :], output_channels, ph, pw, overlap, sigma_scale)
             output[:, :, :, i, :] = out
             progress(pstart + (pend - pstart) * (i + 1) / n)
     elif plane == "sagittal":
-        n = vol.shape[2]
+        n = vol.shape[4]                      # X
         for i in range(n):
-            out = _sw2d(runner, input_name, vol[:, :, i, :, :], output_channels, ph, pw, overlap, sigma_scale)
-            output[:, :, i, :, :] = out
+            out = _sw2d(runner, input_name, vol[:, :, :, :, i], output_channels, ph, pw, overlap, sigma_scale)
+            output[:, :, :, :, i] = out
             progress(pstart + (pend - pstart) * (i + 1) / n)
     else:
         raise ValueError("unknown plane %r" % plane)
@@ -650,7 +674,9 @@ class ModelRunner:
 
     def run(self, vol, progress=lambda f: None, spatial_override=None,
             spacing=None):
-        """vol: (C, Z, Y, X) float32. Returns (OC, Z, Y, X) float32.
+        """vol: (C, Z, Y, X) float32 -- the models' native (MONAI) layout.
+        Returns (OC, Z, Y, X) float32. `server.py` transposes to/from its own
+        (C, X, Y, Z) convention once, at the call site.
 
         ``spatial_override`` optionally overrides entries of the spec's
         ``spatial`` block at runtime (e.g. to select which plane(s) a 2D model
