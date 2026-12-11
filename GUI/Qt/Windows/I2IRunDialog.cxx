@@ -196,14 +196,16 @@ I2IRunDialog::PopulateServers()
   // Show the URL the selected entry resolves to, so it is never a mystery what
   // Run will talk to (and it stays editable).
   auto *sp = dls->GetServerProperties();
-  if(sp && !IsRemoteServer())
+  QString stored = sp ? QString::fromStdString(sp->GetFullURL()) : QString();
+  if(!dls->GetProxyURL().empty())
+    stored = QString::fromStdString(dls->GetProxyURL());
+  if(!stored.isEmpty())
+    ui->inServerUrl->setText(stored);          // remembered across dialog openings
+  else
     ui->inServerUrl->setText("http://127.0.0.1:" +
                              QString::number(dls->GetLocalServerPort() > 0
                                                  ? dls->GetLocalServerPort()
                                                  : 8912));
-  else if(sp)
-    ui->inServerUrl->setText(QString::fromStdString(
-        !dls->GetProxyURL().empty() ? dls->GetProxyURL() : sp->GetFullURL()));
 }
 
 void
@@ -249,8 +251,16 @@ I2IRunDialog::on_btnServerTest_clicked()
       ui->lblServerStatus->setText(m_UrlStatus);
       return;
       }
-    // Point the transfer at exactly this URL (no server entry required).
+    // Point the transfer at exactly this URL (no server entry required) and
+    // remember it on the current entry so it is there next time.
     m_Model->SetServerUrlOverride(url.toStdString());
+    auto *dls = GetDLSModel();
+    auto *sp = dls ? dls->GetServerProperties() : nullptr;
+    if(sp && QString::fromStdString(sp->GetFullURL()) != url)
+      {
+      sp->SetFullURL(url.toStdString());
+      dls->UpdateServerProperties(sp, false);
+      }
     m_UrlStatus = QString("Server: %1 - %2 models (%3)").arg(url)
                       .arg(ids.size()).arg(ids.join(", "));
     ui->lblServerStatus->setText(m_UrlStatus);
