@@ -366,8 +366,19 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
         vol = np.pad(vol, ((0, 0), (0, 0), (0, pad_z), (0, pad_y), (0, pad_x)),
                      mode="edge")
         _, _, z, y, x = vol.shape
-    acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
-    wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
+    # Two full-volume buffers (output + weight sum) is the peak RAM of the 3-D
+    # path; keep it at two (the division is done in place) and fail with an
+    # actionable message instead of a bare MemoryError/ORT OOM.
+    try:
+        acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
+        wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
+    except MemoryError:
+        raise RuntimeError(
+            "not enough RAM for the 3-D model on a %d x %d x %d volume: it needs "
+            "%.1f GB of working buffers (%.1f GB each). Use the 2.5-D model "
+            "(--model 2.5d), which runs one slice at a time, or a machine with "
+            "more memory." % (z, y, x, 2.0 * z * y * x * 4 / 1e9,
+                              z * y * x * 4 / 1e9))
 
     def _starts(length, patch, overlap_):
         if length <= patch:
@@ -385,8 +396,23 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
     for i, (zz, yy, xx) in enumerate(starts):
         # In-bounds tiles only -- no zero padding.
         patch = np.ascontiguousarray(vol[:, :, zz:zz + pz, yy:yy + py, xx:xx + px])
-        out = _run_once(runner, input_name, patch, output_channels,
-                        cond=cond, cond_name=cond_name)
+        try:
+            out = _run_once(runner, input_name, patch, output_channels,
+                            cond=cond, cond_name=cond_name)
+        except MemoryError:
+            raise RuntimeError(
+                "not enough memory for one 3-D slab (%d x %d x %d) - the GPU/RAM "
+                "is too small for this model (patch %s). Use the 2.5-D model "
+                "(--model 2.5d) instead." % (pz, py, px, list(spatial.get("patch_size", []))))
+        except Exception as exc:  # noqa: BLE001
+            msg = str(exc)
+            if "out of memory" in msg.lower() or "CUDA failure" in msg:
+                raise RuntimeError(
+                    "inference ran out of memory on a %d x %d x %d slab (3-D model, "
+                    "patch %s): %s\nUse the 2.5-D model (--model 2.5d), which needs "
+                    "far less memory, or a GPU with more VRAM."
+                    % (pz, py, px, list(spatial.get("patch_size", [])), msg))
+            raise
         # NOTE: this used to unpack a 3-D weight block into three names
         # (`wz_, wy_, wx_ = w3[...]`), which only works when the slab depth is
         # exactly 3. Any 3-D model with patch_z != 3 raised
@@ -396,8 +422,8 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
             out[:, :, :pz, :py, :px] * w3_chunk[None, None])
         wsum[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += w3_chunk[None, None]
         progress(0.35 + 0.5 * (i + 1) / total)
-    wsum = np.maximum(wsum, 1e-8)
-    res = acc / wsum
+    np.maximum(wsum, 1e-8, out=wsum)      # in place: no third full volume
+    res = np.divide(acc, wsum, out=acc)   # in place
     oz, oy, ox = res.shape[2] - pad_z, res.shape[3] - pad_y, res.shape[4] - pad_x
     return res[:, :, :oz, :oy, :ox]
 
