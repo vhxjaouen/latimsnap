@@ -161,6 +161,20 @@ def _load_onnx(spec):
     log.info("onnx inference providers requested: %s", providers)
     sess = ort.InferenceSession(
         model_path, sess_options=sess_options, providers=providers)
+    # Report what was ACTUALLY selected. onnxruntime silently falls back to CPU
+    # when the CUDA provider fails to load (e.g. libcublasLt missing), which is
+    # ~100x slower for a full volume. Make that impossible to overlook: the app
+    # shows the server's stdout in the server output panel.
+    active = sess.get_providers()
+    if active and active[0] == "CUDAExecutionProvider":
+        log.info("onnx providers active: %s", active)
+    else:
+        log.warning(
+            "onnx providers active: %s -- CUDA is NOT in use, inference will be "
+            "much slower. Install onnxruntime-gpu and the nvidia cu* wheels in "
+            "this venv (LaTIM-SNAP: 'Set up Python packages ...'), and make sure "
+            "the process sees the venv's site-packages/nvidia/*/lib on "
+            "LD_LIBRARY_PATH.", active)
     return sess, sess.get_inputs()[0].name
 
 
@@ -671,6 +685,16 @@ class ModelRunner:
             self._runner, self._input_name = _load_torch(self.spec, lambda f: None)
         else:
             raise ValueError("unsupported framework %r" % self.spec.framework)
+
+    @property
+    def providers(self):
+        """Execution providers of the loaded ONNX session (None for identity)."""
+        if self.spec.framework != "onnx" or self._runner is None:
+            return None
+        try:
+            return list(self._runner.get_providers())
+        except AttributeError:
+            return None
 
     def run(self, vol, progress=lambda f: None, spatial_override=None,
             spacing=None):

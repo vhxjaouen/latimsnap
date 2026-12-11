@@ -170,6 +170,14 @@ def main(argv=None):
 
     runner = ModelRunner(spec)
     runner.load()
+    if not args.quiet:
+        prov = runner.providers
+        if prov:
+            gpu = prov and prov[0] == "CUDAExecutionProvider"
+            print("device : %s%s" % ("GPU (CUDA)" if gpu else "CPU",
+                                     "" if gpu else " -- install onnxruntime-gpu + the "
+                                     "nvidia cu* wheels in this venv for GPU inference"),
+                  file=sys.stderr)
 
     last = [-1]
 
