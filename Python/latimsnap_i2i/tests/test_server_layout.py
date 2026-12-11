@@ -157,3 +157,29 @@ def test_itk_layout_buffer_is_x_fastest(tmp_path, monkeypatch):
     buf = gzip.decompress(base64.b64decode(d["result"]))
     assert len(buf) == Z * Y * X * 4
     assert np.array_equal(np.frombuffer(buf, np.float32).reshape(Z, Y, X), vol_zyx)
+
+
+def test_job_failure_reason_reaches_the_client():
+    """The GUI shows `message` from /transfer_progress, not `error`, so a failed
+    job must copy the exception text into `message` (it used to stay "starting",
+    i.e. the user saw "Transfer failed: starting" with no explanation)."""
+    import time
+
+    from latimsnap_i2i.jobs import JobManager
+
+    jm = JobManager()
+    job = jm.create("s", "m")
+
+    def boom(_progress):
+        raise RuntimeError("raw buffer size mismatch: got 10, expected 20")
+
+    jm.submit(job, boom)
+    for _ in range(200):
+        snap = jm.snapshot(job.job_id)
+        if snap["status"] in ("done", "error"):
+            break
+        time.sleep(0.01)
+    snap = jm.snapshot(job.job_id)
+    assert snap["status"] == "error"
+    assert "raw buffer size mismatch" in snap["message"], snap
+    assert "raw buffer size mismatch" in snap["error"]

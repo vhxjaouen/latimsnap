@@ -59,6 +59,25 @@ def gunzip_bytes(data):
     return gzip.decompress(data)
 
 
+def _check_buffer_size(raw_bytes, dtype, dims, comps):
+    """Validate the payload length, with a hint for multi-timepoint uploads.
+
+    A 4-D source (or a multi-component image) uploaded with 3-D ``dimensions``
+    produces an exact multiple of the expected size; say so instead of only
+    "size mismatch", because the fix is on the caller's side.
+    """
+    expected = int(dims[0]) * int(dims[1]) * int(dims[2]) * int(comps) * dtype.itemsize
+    if len(raw_bytes) == expected:
+        return
+    hint = ""
+    if expected and len(raw_bytes) % expected == 0:
+        hint = (" -- the payload is %d times larger than dimensions %s imply: a 4-D "
+                "(multi-timepoint) or multi-component upload is not supported, send "
+                "one 3-D volume / one timepoint" % (len(raw_bytes) // expected, list(dims)))
+    raise ValueError("raw buffer size mismatch: got %d bytes, expected %d%s"
+                     % (len(raw_bytes), expected, hint))
+
+
 def decode_raw(raw_bytes, metadata):
     """Decode raw little-endian voxel bytes + metadata dict into a numpy array.
 
@@ -76,11 +95,7 @@ def decode_raw(raw_bytes, metadata):
     if len(dims) != 3:
         raise ValueError("expected 3D dimensions")
 
-    total = int(np.prod(dims)) * comps
-    expected_bytes = total * dtype.itemsize
-    if len(raw_bytes) != expected_bytes:
-        raise ValueError(
-            "raw buffer size mismatch: got %d bytes, expected %d" % (len(raw_bytes), expected_bytes))
+    _check_buffer_size(raw_bytes, dtype, dims, comps)
 
     arr = np.frombuffer(raw_bytes, dtype=dtype)
     arr = arr.reshape([comps] + dims)
@@ -155,12 +170,8 @@ def decode_raw_itk(raw_bytes, metadata):
     comps = int(metadata.get("components_per_pixel", 1))
     if len(dims) != 3:
         raise ValueError("expected 3D dimensions")
+    _check_buffer_size(raw_bytes, dtype, dims, comps)
     x, y, z = dims
-    total = x * y * z * comps
-    if len(raw_bytes) != total * dtype.itemsize:
-        raise ValueError(
-            "raw buffer size mismatch: got %d bytes, expected %d"
-            % (len(raw_bytes), total * dtype.itemsize))
     return np.frombuffer(raw_bytes, dtype=dtype).reshape([comps, z, y, x])
 
 

@@ -65,6 +65,11 @@ class JobManager:
                 with job.lock:
                     job.status = "error"
                     job.error = str(exc)
+                    # The client renders `message`, never `error`: without this
+                    # the user sees only "Transfer failed: starting" and the
+                    # actual exception stays invisible in the server log.
+                    job.message = ("%s: %s" % (type(exc).__name__, exc)) if str(exc) \
+                        else type(exc).__name__
             finally:
                 self._threads.release()
 
