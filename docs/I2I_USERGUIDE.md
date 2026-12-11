@@ -104,6 +104,11 @@ uv pip install --python .venv onnxruntime-gpu        # match CUDA to your box
 Point LaTIM-SNAP at it: **Preferences → Deep Learning → New/Edit server →
 venv path** → `.venv`. Connect.
 
+When LaTIM-SNAP launches the I2I server itself it prepends its own
+`share/latimsnap-i2i` to `PYTHONPATH`, so the *shipped* server code always wins
+over whatever copy the venv happens to contain (the venv may be older than the
+app). Only the dependencies (`onnxruntime`, `fastapi`, …) come from the venv.
+
 ---
 
 ## 3. Interactive Segmentation server (paintbrush)
@@ -219,6 +224,16 @@ The client never loads the model.
   server runs.
 - **Result looks wrong / not in MU** → check `spec.json` `preprocessing` /
   `postprocessing` ranges match the model's training normalization.
+- **The result is scrambled: the FOV shows up repeated in a grid / tiled
+  discs** → the server that answered is not the one shipped with your
+  LaTIM-SNAP. This is what a wrong axis order looks like (the model is fed
+  transposed voxels, so each returned slice is a mixture of several input
+  slices); it is silent, no error is raised. A venv is created once and reused
+  across app versions, so it can hold an older `latimsnap-i2i`. When
+  LaTIM-SNAP starts the local server it now puts the bundled
+  `share/latimsnap-i2i` first on `PYTHONPATH`, so the shipped code always wins;
+  if you started the server yourself, reinstall it:
+  `pip install --force-reinstall --no-deps <appdir>/share/latimsnap-i2i`.
 
 ### 6.3 FAQ
 - **Is GPU inference done?** Yes — by the server process, when it has

@@ -281,3 +281,35 @@ Root cause was **not** a slow upload — it was a **deadlock**:
   (or drop the field) to re-enable after retraining. Weights are kept (the
   `.onnx` files are not tracked by git).
 
+
+### 2026-12-11: the GUI showed a scrambled result (FOV tiled/repeated)
+
+Symptom the user saw: after "Run", the overlay was a grid of repeated CBCT
+FOV discs instead of a CT — the classic "reshape instead of transpose" damage,
+silent (no error).
+
+Root cause: **the app was running a stale `latimsnap_i2i` from its venv.**
+`~/.local/share/LaTIM-SNAP/LaTIM-SNAP/dls_venv` was created on 2026-12-03 and
+still contained the pre-`211140ee` server, whose ITK→model conversion was
+`reshape(Z,Y,X).transpose(2,1,0)` and the reverse `transpose(2,1,0).reshape(X,Y,Z)`.
+Those two are exact inverses of each other, so `identity` round-trips perfectly
+(that is why it was never caught) while every real model was fed a *permuted*
+volume. The app only ever pip-installs the package in "Set up ..."; a venv
+created before a fix keeps the old code forever.
+
+Fixes:
+- `QtLocalDeepLearningServerDelegate` now prepends the app's own
+  `share/latimsnap-i2i` to `PYTHONPATH` when it launches the I2I server, so the
+  shipped server code always wins over the venv copy (deps still come from the
+  venv, only `latimsnap_i2i` is shadowed). Only for `TASK_IMAGE_TO_IMAGE`.
+- `Python/latimsnap_i2i/tests/test_server_layout.py` pins the contract: a spy
+  runner must receive `(C,Z,Y,X)` = a true transpose of the upload and the
+  result buffer must come back identical. It fails on the pre-fix server.
+- `docs/I2I_USERGUIDE.md` §2 + §6.2 document the symptom and the cure.
+- The local venv was updated in place (`rsync -a --delete` of
+  `Python/latimsnap_i2i/latimsnap_i2i/`), models 271 MB → 118 MB.
+
+Verified through the real HTTP path in that venv on a real CBCT volume
+(`/home/jet/DATA/nextrt_cache`, subject `AB_2ABA002`): all three shipped models
+match `ModelRunner.run` **exactly** (0.000 HU) and score 27.9–42.4 HU against
+ground truth; `identity` round-trips bit-exactly.

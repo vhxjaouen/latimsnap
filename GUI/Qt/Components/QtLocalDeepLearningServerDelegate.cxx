@@ -2,6 +2,7 @@
 #include "QProcessOutputTextWidget.h"
 #include <QTimer>
 #include <QDir>
+#include <QCoreApplication>
 #include <QPlainTextEdit>
 #include <QTcpServer>
 
@@ -74,6 +75,26 @@ QtLocalDeepLearningServerDelegate::StartServerIfNeeded(DeepLearningServerPropert
         QString cur = env.value("LD_LIBRARY_PATH");
         env.insert("LD_LIBRARY_PATH", cur.isEmpty() ? ldp : ldp + ":" + cur);
         }
+    }
+
+    // Run the latimsnap_i2i package that ships WITH THIS APP
+    // (share/latimsnap-i2i) rather than whatever copy happens to be installed
+    // in the venv. The venv is created once and reused for many app versions,
+    // so it can silently hold an older server: a stale server used to
+    // misinterpret the ITK <-> model axis order, which does not raise an error
+    // - it returns a scrambled volume (the FOV repeated in a grid) that the
+    // viewer happily displays. Preferring the bundled package keeps code and
+    // app in lockstep; dependencies still come from the venv.
+    if(properties->GetTaskType() == DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE)
+    {
+      QDir share_dir(QCoreApplication::applicationDirPath() + "/share/latimsnap-i2i");
+      if(share_dir.exists())
+      {
+        QString cur = env.value("PYTHONPATH");
+        QString sep(QDir::listSeparator());
+        env.insert("PYTHONPATH", cur.isEmpty() ? share_dir.absolutePath()
+                                               : share_dir.absolutePath() + sep + cur);
+      }
     }
 
     m_Process->setProcessEnvironment(env);
