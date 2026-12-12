@@ -39,6 +39,10 @@ On a Wayland/NVIDIA host the launcher uses software GL by default; set
 
 ### 2. Install the inference server
 
+> **Is the GPU on another machine?** That is the normal setup — skip this section
+> and use §5 instead: the app stays on your laptop, the server runs on the GPU
+> host, and one `ssh -L` line connects them.
+
 **Recommended — from the app.** The Image-to-Image dialog owns its own server:
 
 1. **Tools ▸ Image-to-Image…**
@@ -133,60 +137,157 @@ input geometry and writes `float32` HU. `.nii`/`.nii.gz` are handled natively;
 other formats need `SimpleITK` in the venv. `--timepoint N` picks a volume from a
 4-D input.
 
-### 5. Remote access — run inference on another (GPU) machine
+### 5. The common setup: server on a GPU host, app on your laptop
 
-**Simplest: type the URL.** The I2I dialog's Server group has a **URL** field
-and a **Test** button. With a forward open —
+A laptop has no inference capacity — and doesn't need any. The server runs on a
+GPU host you can `ssh` to; the app stays a client. Everything below is the
+supported deployment: **the server is HTTP, unauthenticated and single-user**, so
+it stays on `127.0.0.1` on the GPU host and you reach it through SSH.
 
-```bash
-ssh -N -L 8912:127.0.0.1:8912 user@gpu-host     # on the laptop
+```
+laptop                                   GPU host
+┌───────────────────────┐   ssh -L 8912  ┌─────────────────────────┐
+│ LaTIM-SNAP            │ ─────────────► │ latimsnap-i2i (CUDA)    │
+│ URL http://127.0.0.1:8912 │   tunnel    │ 3 models, 127.0.0.1:8912│
+└───────────────────────┘                └─────────────────────────┘
 ```
 
-— put `http://127.0.0.1:8912` in **URL**, press **Test** (the status line then
-lists the models it found), then **Run**. No server entry, no editor, no
-"connection type" to get wrong: whatever is in that field is what Run talks to.
+#### 5.1 Install the standalone server on the GPU host (once)
 
-Server entries still exist for the built-in SSH tunnel (below). Remote inference
-needs no local install: a laptop with no GPU can point at a beefy box. Configure it once in the server editor (**Deep Learning →
-New.../Edit...**, **Connection Type = Network connection to GPU server**), then
-pick it in **Tools ▸ Image-to-Image… → Server** — the combo lists every
-Image-to-Image entry with `[this computer]` / `[remote]` / `[remote, SSH]`, and
-the local-only buttons (Start / Stop / Set up) disappear for a remote entry, so
-**Run** goes straight to the GPU host. **Servers ...** in that group opens the
-editor (add/edit/replace the target) without leaving the dialog.
-
-Details: choose **Connection Type = Network connection to GPU server**. ⚠️ **The server has no
-authentication** — never expose it publicly. Use an SSH tunnel unless you are on
-a trusted network/VPN.
-
-**SSH tunnel (recommended).** On the GPU machine install and start the server on
-loopback:
+No checkout, no app, no GUI is needed there. The tarball's
+`share/latimsnap-i2i` folder already contains the server package **and the three
+models**:
 
 ```bash
-./run-i2i-server.sh --port 8912      # binds 127.0.0.1 only
+# from the laptop, with the tarball extracted
+scp -r LaTIM-SNAP-current/snap-4.6.0/share/latimsnap-i2i   gpu-host:~/latimsnap-i2i
 ```
 
-Then in the editor fill **Hostname** (e.g. `localhost`), **Port `8912`**, tick
-**Connect using secure shell (SSH) tunnel**, and set **SSH Username** +
-**SSH Private Key**. The app opens the tunnel and forwards requests; nothing is
-exposed.
-
-**Direct (trusted network / VPN only).** Bind a reachable interface and open the
-firewall:
+On the GPU host:
 
 ```bash
-./run-i2i-server.sh --host 0.0.0.0 --port 8912
-curl http://<gpu-host>:8912/status   # {"status":"ok","type":"image-to-image",...}
+python3 -m venv ~/i2i_venv
+~/i2i_venv/bin/pip install -U pip
+
+# GPU host (recommended): onnxruntime-gpu does NOT ship the CUDA libraries,
+# so the nvidia wheels are needed too, else it silently runs on CPU.
+~/i2i_venv/bin/pip install fastapi uvicorn pydantic python-multipart numpy onnxruntime-gpu \
+    nvidia-curand nvidia-cublas nvidia-cudnn-cu13 nvidia-cufft nvidia-cusolver \
+    nvidia-cusparse nvidia-cuda-runtime nvidia-nvjitlink nvidia-cusparselt-cu13
+
+# CPU-only host instead:
+# ~/i2i_venv/bin/pip install fastapi uvicorn pydantic python-multipart numpy onnxruntime
 ```
 
-In the editor set **Server URL**/**Port** to the GPU host and leave the tunnel
-off. Use **Reconnect** on the Deep Learning panel to (re)establish the
-connection — the panel's *Local server* section is only for a server on this
-computer.
+Sizes: ~1.5–2 GB of wheels for the GPU variant, ~150 MB CPU-only. If you prefer
+a real install instead of the folder-on-`PYTHONPATH` used below:
+`~/i2i_venv/bin/pip install ~/latimsnap-i2i` (same files, importable anywhere).
+
+#### 5.2 Start it and keep it running
+
+onnxruntime has to see the CUDA libraries that pip puts inside the venv, so use
+a tiny wrapper (it also keeps the Python version out of the unit file):
+
+```bash
+cat > ~/i2i-run.sh <<'EOF'
+#!/usr/bin/env bash
+V="$HOME/i2i_venv"
+export PYTHONPATH="$HOME/latimsnap-i2i${PYTHONPATH:+:$PYTHONPATH}"
+export LD_LIBRARY_PATH="$(ls -d "$V"/lib/python*/site-packages/nvidia/*/lib | tr '\n' ':')${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$V/bin/python" -m latimsnap_i2i "$@"
+EOF
+chmod +x ~/i2i-run.sh
+~/i2i-run.sh --host 127.0.0.1 --port 8912      # try it in the foreground first
+```
+
+As a service that survives logout and reboots:
+
+```ini
+# ~/.config/systemd/user/latimsnap-i2i.service
+[Unit]
+Description=LaTIM-SNAP image-to-image (CBCT->CT) inference server
+After=network-online.target
+
+[Service]
+ExecStart=%h/i2i-run.sh --host 127.0.0.1 --port 8912
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now latimsnap-i2i
+loginctl enable-linger "$USER"          # keep it running without a login session
+```
+
+Verify (three commands, all on the GPU host):
+
+```bash
+curl -s 127.0.0.1:8912/status                                  # 4 ids: 3 models + identity
+journalctl --user -u latimsnap-i2i | grep -i "providers active"
+#   onnx providers active: ['CUDAExecutionProvider', 'CPUExecutionProvider'] (GPU free memory: 24.3 GB)
+nvidia-smi --query-compute-apps=pid,used_memory --format=csv    # the service holds VRAM
+```
+
+If the providers line says `['CPUExecutionProvider']` it *still works*, just
+~100× slower — install `onnxruntime-gpu` + the `nvidia-*` wheels, and start it
+through `~/i2i-run.sh` so `LD_LIBRARY_PATH` is set.
+
+#### 5.3 On the laptop: one terminal, one dialog
+
+```bash
+ssh -N -L 8912:127.0.0.1:8912 user@gpu-host      # keep it open ("ssh -fN …" to background it)
+curl -s http://127.0.0.1:8912/status            # sanity check, from the laptop
+```
+
+In LaTIM-SNAP, **Tools ▸ Image-to-Image…**:
+
+1. **URL** → `http://127.0.0.1:8912`
+2. **Test** → the status line becomes
+   `Server: http://127.0.0.1:8912 - 4 models (cbct2ct_rrdb, cbct2ct_2d59, cbct2ct_univ_lska_film, identity)`
+   (or it names the network error — that is the whole point of the button)
+3. pick a model → **Run**
+
+The URL field is what `Run` talks to: it overrides any server entry, needs no
+"connection type", and is remembered for next time. The local Start / Stop /
+Set up buttons hide while it is set. Different port, a `socat`/`autossh`
+forward, a Tailscale address — anything you can `curl` works.
+
+#### 5.4 Letting the app open the tunnel itself (optional)
+
+Same thing, without the `ssh -L` terminal: *Preferences ▸ Deep Learning ▸ New…*
+→ Task Type **Image-to-Image**, Connection Type **Network connection to GPU
+server**, Hostname `127.0.0.1`, Port `8912`, ✔ **Connect using secure shell (SSH)
+tunnel**, your username + private key. It then appears in the dialog's **Server**
+combo (`[remote, SSH]`) and the URL field shows the tunnel address once it is up.
+`Servers ...` edits it; **Reconnect** in the Deep Learning panel re-opens the
+tunnel if it dropped.
+
+#### 5.5 If it does not work
+
+| symptom | cause / fix |
+|---|---|
+| `Server: cannot reach http://…` | tunnel not open, or wrong port — check `curl` **on the laptop** through the tunnel |
+| Test works, list shows 0 models | the server was started without its `models/` folder (cwd/`--models-dir`) |
+| journal says `CUDA is NOT in use` | `onnxruntime-gpu` + `nvidia-*` missing, or started without `~/i2i-run.sh` |
+| `Server: …` fine, `Run` says `Transfer failed: …` | that text is the server's real exception; `journalctl --user -u latimsnap-i2i -n 50` has the traceback |
+| `out of memory … retrying with [4, 256, 256]` | normal fallback on a busy/small GPU (≈7 HU difference); if it then fails, use `cbct2ct_2d59` |
+| first transfer takes a while | it uploads the volume (69 MB for a 384×384×117 CBCT) over the link; inference is remote |
+| after updating the server | re-`scp` the folder, `systemctl --user restart latimsnap-i2i` |
+
+⚠️ Do not bind this server to a public interface (`--host 0.0.0.0`): there is no
+authentication and no TLS. On a trusted VPN/tailnet you *may* bind to that
+interface — but SSH forwarding is the supported route.
 
 ### 6. Run a transfer
 
-**Tools ▸ Image-to-Image…** → pick **Source image** and **Model** → **Run**. For
+**Tools ▸ Image-to-Image…** → pick **Source image** and **Model** → **Run**.
+**Run talks to the URL shown in the dialog's Server group** (§5.3) — press
+**Test** there first if the server is not local; it lists the models it found or
+names the error. For
 the 2D slice models you can also choose the **Applying axis**
 (axial/sagittal/frontal) and a **Fusion** strategy (average/median/Fourier
 burst) when more than one plane is selected. Progress is polled from the server;
@@ -210,6 +311,118 @@ the layer context menu.
 
 Full details: **`docs/I2I_USERGUIDE.md`** (also **Help ▸ Deep-Learning Servers
 (I2I) Guide** in the app) and `WHERE-ARE-MY-THINGS.md`.
+
+### 8. Build from source (Docker) — and package a release
+
+The tarball in §1 is for users. This section is for changing the code.
+
+#### 8.1 You cannot build it natively
+
+ITK-SNAP 4.6.0 requires **Qt ≥ 6.9.3**; Ubuntu 24.04 ships 6.4.2. So the
+toolchain is a container image: Ubuntu 24.04 + **Qt 6.9.3** (aqtinstall) +
+**VTK 9.5.2 built against that same Qt** (building VTK against the distro Qt
+gives the classic "undefined symbol" at link/run time) + **ITK 5.4.0**
+(`SYSTEM_VTK`). Recipe: `Utilities/Docker/latimsnap-base/Dockerfile`. Image:
+`ghcr.io/vhxjaouen/latimsnap-base:latest` (local tag `latimsnap-base:6.9.3`).
+
+Two images:
+
+| image | contents | use |
+|---|---|---|
+| `latimsnap-base:6.9.3` | toolchain only | building, packaging |
+| repo-root `Dockerfile` | base + `numpy/monai/torchvision/scikit-image+nibabel` | devcontainer / VS Code |
+
+#### 8.2 Everyday loop (incremental, ~1 min for one file)
+
+```bash
+git clone https://github.com/vhxjaouen/latimsnap && cd latimsnap
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+    latimsnap-base:6.9.3 bash -lc \
+    'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel'
+```
+
+From scratch this is ~8 minutes (`[678/678]`…); afterwards ninja recompiles only
+what changed. The binary ends up in `build/LaTIM-SNAP`.
+
+#### 8.3 Rebuilding the toolchain (only when Qt/VTK/ITK change)
+
+```bash
+cd Utilities/Docker/latimsnap-base
+docker build -t latimsnap-base:6.9.3 .
+docker tag  latimsnap-base:6.9.3 ghcr.io/vhxjaouen/latimsnap-base:latest
+docker push ghcr.io/vhxjaouen/latimsnap-base:latest     # CI (.github/workflows/deploy.yml) pulls this
+```
+
+Two non-obvious things that recipe already does, and that will bite you if you
+write your own: `git config --system --add safe.directory '*'` (the bind-mounted
+tree otherwise fails git's "dubious ownership" check, which breaks the CMake
+version probe and the build), and installing the Qt **runtime** libs
+(`libglib2.0-0`, …) that `lrelease` and the app need but the `-dev` packages
+don't pull.
+
+#### 8.4 Package a bundle
+
+```bash
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+    -e SKIP_BUILD=1 latimsnap-base:6.9.3 bash scripts/bundle_linux.sh
+# → LaTIM-SNAP-current.tar.gz  (~300 MB)
+rclone copyto LaTIM-SNAP-current.tar.gz pcloud:TEMP/LaTIM-SNAP-current.tar.gz
+```
+
+`SKIP_BUILD=0` (default) configures+builds first; `BUILD_DIR=build2` keeps a
+second tree. What the script does, in order: `cmake --install` into
+`build/bundle` → `linuxdeployqt -no-strip -bundle-non-qt-libs` (strips/bundles
+Qt+VTK+ITK, rewrites RPATH to `$ORIGIN`) → copies `Python/latimsnap_i2i` and
+`Submodules/cbctdenoise` into `share/` (the models ride inside
+`share/latimsnap-i2i/latimsnap_i2i/models`) → symlinks `nextrt-cbct` next to the
+binary → `tar czf`.
+
+#### 8.5 What to run when you change X
+
+| you changed | run |
+|---|---|
+| a `.cxx` / `.ui` / `.h` | §8.2, then §8.4 if you want a tarball |
+| only `Python/latimsnap_i2i/**` | **nothing to compile**: restart the server (`systemctl --user restart latimsnap-i2i`, or your own `python -m latimsnap_i2i`); just re-run §8.4 to ship it |
+| models | put `<id>.json` + `<id>.onnx` in `Python/latimsnap_i2i/latimsnap_i2i/models/`, restart, re-tag the bundle, and copy to `pcloud:models/NextRT/cbct_to_ct/` |
+| `Utilities/Docker/latimsnap-base/Dockerfile` | §8.3 first, then §8.4 |
+
+#### 8.6 Tests
+
+```bash
+# Logic tests (pass headless) - inside the container, from a build dir
+ctest -I 1,38 --output-on-failure
+# Python server tests (fine on CPU)
+PYTHONPATH=Python/latimsnap_i2i .venv/bin/python -m pytest Python/latimsnap_i2i/tests -q
+```
+
+Known state: **GUI tests do not run headless** in this environment (they stall
+under `xvfb-run`; a single GUI test also exceeded a 4-minute cap) — Logic tests
+are the gate. `test_imgcodec::test_roundtrip_multicomponent` fails on a pristine
+tree too (pre-existing, unrelated).
+
+#### 8.7 Build gotchas that cost real time
+
+- **Every new Qt widget file must be registered in three lists** in
+  `CMakeLists.txt`: the `.cxx` list (~line 685), the `.h` list (~795) and the
+  `.ui` list (~924). Miss one and it breaks silently (undefined symbol at link,
+  or an empty dialog at runtime).
+- `#include "ui_*.h"` files are generated by `uic` — never hand-edit them;
+  rebuild via CMake.
+- Network code (AI assistant, I2I client) needs **`Qt6::Network`** in
+  `CMake/standalone.cmake` (~114/131).
+- The `c3d`/`greedy`/`digestible` submodules must be checked out
+  (`git submodule update --init --recursive`).
+- Long build stuck on `git describe`? That is the dubious-ownership issue from
+  §8.3.
+- `using namespace dls_utility;` inside a TU that also includes ITK/VTK helpers
+  can make `gzipDeflate`/`EncodeImage` ambiguous — that exact merge break lives
+  in `GUI/Model/DeepLearningSegmentationModel.cxx`; use qualified calls.
+
+#### 8.8 Where things live
+
+`WHERE-ARE-MY-THINGS.md` (paths, pcloud backups, restore commands) and
+`AGENTS.md` (invariants an agent must not break: the ITK wire format, the
+`(C, Z, Y, X)` model layout, the three CMake lists).
 
 ### Welcome!
 

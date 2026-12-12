@@ -343,3 +343,60 @@ Why it hid for so long — keep this in mind when testing this server:
 The 2026-12-11 stale-venv section above is still valid as defensive work (the
 launcher/binary now pin `share/latimsnap-i2i` on `PYTHONPATH`), but it was not
 the cause of the visible corruption.
+
+## Everyday recipes (build / ship / serve / test)
+
+Six commands, no decisions to make:
+
+```bash
+# 1. incremental build after a C++/UI change (~1 min; ~8 min from scratch)
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+  latimsnap-base:6.9.3 bash -lc \
+  'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel'
+
+# 2. build only one target (fastest check while iterating)
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+  latimsnap-base:6.9.3 bash -lc 'cmake --build build --target LaTIM-SNAP --parallel'
+
+# 3. package + upload the user tarball (Python-only changes need no rebuild)
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap -e SKIP_BUILD=1 \
+  latimsnap-base:6.9.3 bash scripts/bundle_linux.sh
+scp -q LaTIM-SNAP-current.tar.gz vincent@dual3090:/tmp/ && \
+  ssh vincent@dual3090 "rclone copyto /tmp/LaTIM-SNAP-current.tar.gz pcloud:TEMP/LaTIM-SNAP-current.tar.gz"
+
+# 4. server: run it, or restart the one on this box
+PYTHONPATH=Python/latimsnap_i2i .venv/bin/python -m latimsnap_i2i --host 127.0.0.1 --port 8912
+systemctl --user restart latimsnap-i2i && journalctl --user -u latimsnap-i2i -n 20
+
+# 5. CLI inference, no server (needs the models + a venv with onnxruntime)
+./snap-4.6.0/nextrt-cbct --model 3d -i cbct.nii.gz -o ct.nii.gz
+
+# 6. tests
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+  latimsnap-base:6.9.3 bash -lc 'cd build && ctest -I 1,38 --output-on-failure'
+PYTHONPATH=Python/latimsnap_i2i .venv/bin/python -m pytest Python/latimsnap_i2i/tests -q
+```
+
+Secrets/hosts: `vincent@dual3090` (rclone `pcloud:`, training box),
+`vincent@latim5090` (RTX 5090, also the jump host to `ziqiao@yihao`),
+`jet@whitebox` = this box (RTX 3090, runs `latimsnap-i2i.service` on 8912).
+`whitebox` must not be used for training/heavy runs.
+
+### Invariants that are easy to break (and cost hours)
+
+- **Wire format**: LaTIM-SNAP uploads the raw ITK buffer, **X fastest**
+  (`offset = x + X*y + X*Y*z`), `"layout": "itk"`, `dimensions = [X,Y,Z]`.
+  Use `imgcodec.decode_raw_itk()` / `encode_result_itk()`; `encode_raw()` /
+  `decode_raw()` are a *different* (Z-fastest) order — a test that uploads
+  `encode_raw()` bytes proves nothing about the app. `identity` cannot catch this
+  class of bug (the permutations compose to a no-op). Test with a **non-cubic**
+  volume.
+- **Model layout**: `ModelRunner.run(vol)` takes `(C, Z, Y, X)` float32 **HU** and
+  returns `(OC, Z, Y, X)`; it applies the card's pre/post-processing itself.
+  `server.py` is the only place that transposes.
+- **CMakeLists has three lists** for every widget (`.cxx` ~685, `.h` ~795,
+  `.ui` ~924). Missing one fails silently.
+- A venv's installed `latimsnap_i2i` shadowing the bundle has caused a shipped
+  bug before: the launcher and the binary now prepend `share/latimsnap-i2i` to
+  `PYTHONPATH`, and the I2I dialog also accepts an explicit **URL** (which
+  overrides everything) — keep both.

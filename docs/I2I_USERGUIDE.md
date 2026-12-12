@@ -191,79 +191,94 @@ input.
 
 ## 5. Local vs remote: where things run
 
-| | Local server | Remote server |
-|---|---|---|
-| Server process | spawned by LaTIM-SNAP (venv python) | you run it on the GPU machine |
-| Preprocessing | on your machine (in the server) | **on the GPU machine** |
-| Inference (GPU) | your GPU (if onnxruntime-gpu) | the remote GPU |
-| Model files (`.onnx`/`.json`) | local `--models-dir` / package models | must be **on the remote** |
-| Server log | shown in the Deep Learning panel | check the remote console |
+**Which machine runs inference is whichever machine runs the server process.**
+The client only uploads a volume and downloads a result, so a laptop with no GPU
+is a first-class client. This is the normal configuration:
 
-### Run the server as a service (recommended for a GPU host)
+```
+laptop                                   GPU host
+LaTIM-SNAP  ──── ssh -L 8912 ────────►   latimsnap-i2i (CUDA), 127.0.0.1:8912
+            URL http://127.0.0.1:8912
+```
 
-So the tunnel has something to connect to after a reboot / logout:
+### 5.1 Standalone server on the GPU host (once)
 
-```ini
-# ~/.config/systemd/user/latimsnap-i2i.service
-[Unit]
-Description=LaTIM-SNAP image-to-image (CBCT->CT) inference server
+The app is not needed there. `share/latimsnap-i2i` from the extracted bundle
+already contains the server package **and** the three models:
 
-[Service]
-WorkingDirectory=<checkout>/Python/latimsnap_i2i
-Environment=PYTHONPATH=<checkout>/Python/latimsnap_i2i
-Environment=LD_LIBRARY_PATH=<venv>/lib/python3.X/site-packages/nvidia/cu13/lib:<venv>/lib/python3.X/site-packages/nvidia/cudnn/lib
-ExecStart=<venv>/bin/python -m latimsnap_i2i --host 127.0.0.1 --port 8912
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
+```bash
+scp -r LaTIM-SNAP-current/snap-4.6.0/share/latimsnap-i2i   gpu-host:~/latimsnap-i2i
 ```
 
 ```bash
-systemctl --user daemon-reload
-systemctl --user enable --now latimsnap-i2i
-loginctl enable-linger $USER          # survive logout
-journalctl --user -u latimsnap-i2i -f # "onnx providers active: ['CUDAExecutionProvider', ...]"
+# on the GPU host
+python3 -m venv ~/i2i_venv && ~/i2i_venv/bin/pip install -U pip
+~/i2i_venv/bin/pip install fastapi uvicorn pydantic python-multipart numpy onnxruntime-gpu \
+    nvidia-curand nvidia-cublas nvidia-cudnn-cu13 nvidia-cufft nvidia-cusolver \
+    nvidia-cusparse nvidia-cuda-runtime nvidia-nvjitlink nvidia-cusparselt-cu13
+# CPU-only: ... numpy onnxruntime
 ```
 
-It must stay on `127.0.0.1`: the server has no authentication. Clients reach it
-through the app's SSH tunnel or `ssh -N -L 8912:127.0.0.1:8912 user@gpu-host`.
+Run it with `LD_LIBRARY_PATH` pointing at the venv's CUDA wheels (a wrapper keeps
+`python3.X` out of the unit file):
 
-**Easiest way to point the app at it:** open *Tools → Image-to-Image…* and type
-the URL in the **URL** field, e.g. `http://127.0.0.1:8912` (with
-`ssh -N -L 8912:127.0.0.1:8912 user@gpu-host` running on the client), press
-**Test** — the status line lists the models — then **Run**. Nothing else to
-configure; the field overrides any server entry.
+```bash
+cat > ~/i2i-run.sh <<'EOF'
+#!/usr/bin/env bash
+V="$HOME/i2i_venv"
+export PYTHONPATH="$HOME/latimsnap-i2i${PYTHONPATH:+:$PYTHONPATH}"
+export LD_LIBRARY_PATH="$(ls -d "$V"/lib/python*/site-packages/nvidia/*/lib | tr '\n' ':')${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$V/bin/python" -m latimsnap_i2i "$@"
+EOF
+chmod +x ~/i2i-run.sh
+~/i2i-run.sh --host 127.0.0.1 --port 8912
+```
 
-**Which machine runs inference is whichever machine runs the server process.**
-The client never loads the model, so a laptop with no GPU is a first-class
-client: configure the GPU host once (below) and select it in
-**Tools ▸ Image-to-Image… → Server** (the combo lists every Image-to-Image
-server with `[this computer]` / `[remote]` / `[remote, SSH]`; the local
-Start/Stop/Set-up buttons are hidden for a remote entry).
+As a service: unit `~/.config/systemd/user/latimsnap-i2i.service` with
+`ExecStart=%h/i2i-run.sh --host 127.0.0.1 --port 8912`, then
+`systemctl --user enable --now latimsnap-i2i` and
+`loginctl enable-linger $USER`.
 
-### Remote, secured (recommended): SSH tunnel
-- On the GPU machine: install venv + `latimsnap_i2i` + `onnxruntime-gpu`, put
-  `cbct2ct.json`/`cbct2ct.onnx` in its `models/` dir, then:
-  ```bash
-  python -m latimsnap_i2i --port 8912          # stays on 127.0.0.1
-  ```
-- In the app: server editor → **Network connection to GPU server** →
-  Hostname `localhost`, Port `8912`, tick **Use SSH tunnel**, set SSH
-  username + key. LaTIM-SNAP opens a tunnel and forwards requests — the server
-  is never exposed publicly (there is **no authentication** on the server).
+Check it:
 
-### Remote, direct (trusted network / VPN only)
-- On the GPU machine, bind a reachable interface (it has no auth!):
-  ```bash
-  python -m latimsnap_i2i --host 0.0.0.0 --port 8912 --models-dir <specs>
-  ```
-- In the app: **Network connection**, Hostname = the server IP, Port `8912`,
-  tunnel **off**. Ensure the firewall allows the port.
-- Test reachability: `curl http://<host>:8912/status` should return
-  `{"status":"ok","type":"image-to-image","models":[...]}`.
+```bash
+curl -s 127.0.0.1:8912/status
+journalctl --user -u latimsnap-i2i | grep -i "providers active"   # CUDA or CPU?
+```
 
----
+### 5.2 On the laptop
+
+```bash
+ssh -N -L 8912:127.0.0.1:8912 user@gpu-host        # keep open (or: ssh -fN …)
+```
+
+*Tools → Image-to-Image…* → **URL** `http://127.0.0.1:8912` → **Test** (the
+status line lists the models it found, or the network error) → **Run**. The URL
+field overrides any server entry and is remembered; local Start/Stop/Set up hide
+while it is set.
+
+### 5.3 Alternatively, let the app open the tunnel
+
+*Preferences → Deep Learning → New…*: Task = **Image-to-Image**, Connection =
+**Network connection to GPU server**, Host `127.0.0.1`, Port `8912`,
+✔ *Connect using secure shell (SSH) tunnel*, username + key. The entry then shows
+up in the dialog's **Server** combo as `[remote, SSH]`; **Reconnect** in the Deep
+Learning panel re-opens a dropped tunnel.
+
+### 5.4 Rules and failure modes
+
+- The server has **no authentication and no TLS**: keep it on `127.0.0.1` and use
+  SSH forwarding (or bind a VPN/tailnet address deliberately, never a public one).
+- `Server: cannot reach http://…` → tunnel closed or wrong port; verify `curl`
+  on the laptop through the tunnel.
+- Journal says `CUDA is NOT in use` → `onnxruntime-gpu` + `nvidia-*` wheels
+  missing, or launched without the wrapper above (it still works, ~100× slower).
+- `Transfer failed: …` is the server's real exception — the journal has the
+  traceback. `out of memory … retrying with [4, 256, 256]` is the automatic
+  slab fallback on a busy GPU (≈7 HU difference); if it fails at 2 slices, use
+  the 2.5-D model.
+- First transfer also uploads the volume (69 MB for a 384×384×117 CBCT); the
+  model itself runs entirely on the GPU host.
 
 ## 6. Appendix: endpoints & troubleshooting
 
