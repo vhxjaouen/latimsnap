@@ -370,6 +370,8 @@ systemctl --user restart latimsnap-i2i && journalctl --user -u latimsnap-i2i -n 
 
 # 5. CLI inference, no server (needs the models + a venv with onnxruntime)
 ./snap-4.6.0/nextrt-cbct --model 3d -i cbct.nii.gz -o ct.nii.gz
+#    on a standalone GPU host (README section 5): ~/latimsnap-i2i/nextrt-cbct ...
+#    - the wrapper finds ~/i2i_venv, or set NEXTRT_VENV=/path/to/venv
 
 # 6. tests
 docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
