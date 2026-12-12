@@ -18,8 +18,9 @@ is on the Credits page of the About dialog.
 
 | | |
 |---|---|
-| **Download (Linux x86-64)** | _see the release link below_ |
+| **Download (Linux x86-64)** | **<https://e.pcloud.link/publink/show?code=XZlWl07ZyVXnz7kDgqVS9d5c703FKJwJ9VLOAnENbiuJWpDM5xpL>** (304 MB, `LaTIM-SNAP-4.6-current.tar.gz`) |
 | **Models** | <https://e.pcloud.link/publink/show?code=kZ45K07ZI9z4Fsqh7tRwl0HstK98A8OuBPajXdhCkmrfH4b7zaOz> |
+| **Source + release mirror** | <https://e.pcloud.link/publink/show?code=kZqWl07Ze9w2lLdXiJzxSEh7Kgs6nfG4fnQQgYBmHrEnF2AGDL3Y> (git tree incl. `.git`, plus `release/` with the tarball and models) |
 | **Version** | 4.6.0 (on top of ITK-SNAP 4.6.0) |
 | **What this fork adds** | CBCT→CT denoising (3 shipped models), remote GPU inference, `nextrt-cbct` batch CLI, AI assistant panel, greedy deformable registration |
 | **Requires** | Linux x86-64 for the app; an NVIDIA GPU (or CPU) only on the machine running the inference server |
