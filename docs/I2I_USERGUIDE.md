@@ -234,10 +234,27 @@ chmod +x ~/i2i-run.sh
 ~/i2i-run.sh --host 127.0.0.1 --port 8912
 ```
 
-As a service: unit `~/.config/systemd/user/latimsnap-i2i.service` with
-`ExecStart=%h/i2i-run.sh --host 127.0.0.1 --port 8912`, then
-`systemctl --user enable --now latimsnap-i2i` and
-`loginctl enable-linger $USER`.
+As a service (`~/.config/systemd/user/latimsnap-i2i.service`):
+
+```ini
+[Unit]
+Description=LaTIM-SNAP image-to-image (CBCT->CT) inference server
+After=network-online.target
+
+[Service]
+ExecStart=%h/i2i-run.sh --host 127.0.0.1 --port 8912
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now latimsnap-i2i
+loginctl enable-linger "$USER"
+```
 
 Check it:
 
