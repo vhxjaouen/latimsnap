@@ -1,14 +1,35 @@
-LaTIM-SNAP README
------------------
+# LaTIM-SNAP
 
-**LaTIM-SNAP is a fork of ITK-SNAP.** This distribution is a community fork
-of the original ITK-SNAP software (https://itksnap.org), released under the
-same GNU General Public License. We are grateful to Paul A. Yushkevich and the
-PICSL team at the University of Pennsylvania for creating the original
-software. This fork extends ITK-SNAP with additional experimental features
-(e.g. the AI assistant panel, greedy deformable registration, and CBCT → CT
-deep-learning denoising). Please see the Credits page in the About dialog for
-full attribution.
+**LaTIM-SNAP is a fork of [ITK-SNAP](https://www.itksnap.org), developed by
+Vincent Jaouen — researcher at [LaTIM](https://latim.univ-brest.fr) (Inserm
+UMR 1101), IMT Atlantique, Brest, France.**
+
+It keeps everything ITK-SNAP does — manual and semi-automatic segmentation,
+registration, 3-D visualization — and adds deep-learning **image-to-image**
+capability, in particular **CBCT → CT denoising**, with a model server that
+runs the network on a GPU (local or remote), a command-line tool for batches,
+and an AI assistant panel. The app itself needs no GPU: it can drive a server
+on another machine over SSH.
+
+Released under the **GNU General Public License**, like the original software.
+We are grateful to Paul A. Yushkevich and the PICSL team at the University of
+Pennsylvania for ITK-SNAP, of which this is a community fork. Full attribution
+is on the Credits page of the About dialog.
+
+| | |
+|---|---|
+| **Download (Linux x86-64)** | _see the release link below_ |
+| **Models** | <https://e.pcloud.link/publink/show?code=kZ45K07ZI9z4Fsqh7tRwl0HstK98A8OuBPajXdhCkmrfH4b7zaOz> |
+| **What this fork adds** | CBCT→CT denoising (3 models), remote GPU inference, `nextrt-cbct` CLI, AI assistant, greedy registration, French/English UI |
+| **Requires** | Linux x86-64 for the app; an NVIDIA GPU (or CPU) only on the machine running the inference server |
+| **In-app help** | *Help ▸ Deep-Learning Servers (I2I) Guide* |
+| **Upstream** | <https://github.com/pyushkevich/itksnap> (ITK-SNAP 4.6.0) |
+
+### Contents
+
+1. [CBCT → CT denoising: quick answers](#cbct--ct-denoising--deploying-on-a-new-computer) · [§5 the common laptop ↔ GPU-host setup](#5-the-common-setup-server-on-a-gpu-host-app-on-your-laptop)
+2. [Where everything lives](#8-build-from-source-docker--and-packaging-a-release) (build, release, gotchas) · [Troubleshooting](#7-troubleshooting)
+3. ITK-SNAP user documentation (welcome, citations, support) below §8
 
 ## CBCT → CT denoising (Image-to-Image) — deploying on a new computer
 
