@@ -280,8 +280,9 @@ GUI and no HTTP:
 ~/latimsnap-i2i/nextrt-cbct --model 2d   -i cbct.nii.gz -o ct1.nii.gz
 ```
 
-It uses the same models and the same `ModelRunner` as the server (bit-identical
-output), prints `device : GPU (CUDA)` or says it fell back to CPU, keeps the
+It uses the same models and the same `ModelRunner` as the server (the output
+matches a GUI transfer to ~0.01–0.04 HU, i.e. float-ordering noise), prints
+`device : GPU (CUDA)` or says it fell back to CPU, keeps the
 input geometry and writes `float32` HU. The venv is found at `~/i2i_venv`
 (override with `NEXTRT_VENV=…`). Loop it for a cohort:
 

@@ -198,8 +198,8 @@ for f in scans/*.nii.gz; do
 done
 ```
 
-Same models, same `ModelRunner` as the server, so the output is bit-identical to
-a GUI transfer — useful for batches and smoke tests without a GUI.
+Same models and same `ModelRunner` as the server, so the output matches a GUI
+transfer to ~0.01–0.04 HU (float-ordering noise) — useful for batches and smoke tests without a GUI.
 
 ---
 
