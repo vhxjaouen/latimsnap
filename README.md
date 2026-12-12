@@ -20,10 +20,23 @@ is on the Credits page of the About dialog.
 |---|---|
 | **Download (Linux x86-64)** | _see the release link below_ |
 | **Models** | <https://e.pcloud.link/publink/show?code=kZ45K07ZI9z4Fsqh7tRwl0HstK98A8OuBPajXdhCkmrfH4b7zaOz> |
-| **What this fork adds** | CBCT→CT denoising (3 models), remote GPU inference, `nextrt-cbct` CLI, AI assistant, greedy registration, French/English UI |
+| **Version** | 4.6.0 (on top of ITK-SNAP 4.6.0) |
+| **What this fork adds** | CBCT→CT denoising (3 shipped models), remote GPU inference, `nextrt-cbct` batch CLI, AI assistant panel, greedy deformable registration |
 | **Requires** | Linux x86-64 for the app; an NVIDIA GPU (or CPU) only on the machine running the inference server |
 | **In-app help** | *Help ▸ Deep-Learning Servers (I2I) Guide* |
 | **Upstream** | <https://github.com/pyushkevich/itksnap> (ITK-SNAP 4.6.0) |
+
+### Quick start
+
+```bash
+tar xzf LaTIM-SNAP-4.6-current.tar.gz
+./snap-4.6.0/LaTIM-SNAP.sh                        # the app (no Python needed)
+# CBCT -> CT, one shot, no GUI:
+./snap-4.6.0/nextrt-cbct --model 3d -i cbct.nii.gz -o ct.nii.gz
+```
+
+Inference runs on a GPU **server** — on this machine (*Tools ▸ Image-to-Image… ▸
+Set up …*, one click) or on a GPU host you can `ssh` to (§5, the common case).
 
 ### Contents
 
