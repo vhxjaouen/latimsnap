@@ -336,6 +336,7 @@ Two images:
 
 ```bash
 git clone https://github.com/vhxjaouen/latimsnap && cd latimsnap
+git submodule update --init --recursive          # c3d, greedy, digestible
 docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
     latimsnap-base:6.9.3 bash -lc \
     'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel'
