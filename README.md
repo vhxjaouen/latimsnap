@@ -40,9 +40,12 @@ Set up …*, one click) or on a GPU host you can `ssh` to (§5, the common case)
 
 ### Contents
 
-1. [CBCT → CT denoising: quick answers](#cbct--ct-denoising--deploying-on-a-new-computer) · [§5 the common laptop ↔ GPU-host setup](#5-the-common-setup-server-on-a-gpu-host-app-on-your-laptop)
-2. [Where everything lives](#8-build-from-source-docker--and-packaging-a-release) (build, release, gotchas) · [Troubleshooting](#7-troubleshooting)
-3. ITK-SNAP user documentation (welcome, citations, support) below §8
+- [1. Get the app](#1-get-the-app) · [2. Install the inference server](#2-install-the-inference-server) · [3. Models](#3-models)
+- [4. Command line `nextrt-cbct`](#4-command-line-no-gui-no-server)
+- **[5. Server on a GPU host, app on your laptop — the common setup](#5-the-common-setup-server-on-a-gpu-host-app-on-your-laptop)**
+- [6. Run a transfer](#6-run-a-transfer) · [7. Troubleshooting](#7-troubleshooting)
+- **[8. Build from source (Docker) and package a release](#8-build-from-source-docker--and-packaging-a-release)**
+- ITK-SNAP user documentation (welcome, citations, support) — below §8
 
 ## CBCT → CT denoising (Image-to-Image) — deploying on a new computer
 
