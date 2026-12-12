@@ -342,8 +342,19 @@ docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
     'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel'
 ```
 
-From scratch this is ~8 minutes (`[678/678]`…); afterwards ninja recompiles only
-what changed. The binary ends up in `build/LaTIM-SNAP`.
+From scratch this is ~8 minutes (`[832/832]`…); afterwards ninja recompiles only
+what changed. The binary ends up in `build/LaTIM-SNAP` — **but it only runs
+inside the image** (`RUNPATH` = `/opt/Qt/current/lib:/usr/local/lib`). To run it
+on your desktop, package the bundle (§8.4), whose binary is relinked with
+`RUNPATH=$ORIGIN/lib`. Quick check inside the container:
+
+```bash
+docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+    latimsnap-base:6.9.3 bash -lc './build/LaTIM-SNAP --version || true'
+docker run --rm -e QT_QPA_PLATFORM=offscreen -e LIBGL_ALWAYS_SOFTWARE=1 \
+    -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
+    latimsnap-base:6.9.3 bash -lc './build/LaTIM-SNAP -h' | head
+```
 
 #### 8.3 Rebuilding the toolchain (only when Qt/VTK/ITK change)
 
