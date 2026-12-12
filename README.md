@@ -179,6 +179,10 @@ python3 -m venv ~/i2i_venv
 # ~/i2i_venv/bin/pip install fastapi uvicorn pydantic python-multipart numpy onnxruntime
 ```
 
+If `python3 -m venv` fails with "ensurepip is not available":
+`sudo apt install python3-venv`. Port 8912 already taken? Pick another and use
+it consistently in the `ssh -L` line and in the app's URL field.
+
 Sizes: ~1.5–2 GB of wheels for the GPU variant, ~150 MB CPU-only. If you prefer
 a real install instead of the folder-on-`PYTHONPATH` used below:
 `~/i2i_venv/bin/pip install ~/latimsnap-i2i` (same files, importable anywhere).

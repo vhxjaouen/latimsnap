@@ -219,6 +219,9 @@ python3 -m venv ~/i2i_venv && ~/i2i_venv/bin/pip install -U pip
 # CPU-only: ... numpy onnxruntime
 ```
 
+(`python3 -m venv` failing with "ensurepip is not available" → `sudo apt install
+python3-venv`. Port busy → pick another and use it in `ssh -L` and in the URL.)
+
 Run it with `LD_LIBRARY_PATH` pointing at the venv's CUDA wheels (a wrapper keeps
 `python3.X` out of the unit file):
 
