@@ -349,11 +349,10 @@ on your desktop, package the bundle (§8.4), whose binary is relinked with
 `RUNPATH=$ORIGIN/lib`. Quick check inside the container:
 
 ```bash
-docker run --rm -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
-    latimsnap-base:6.9.3 bash -lc './build/LaTIM-SNAP --version || true'
 docker run --rm -e QT_QPA_PLATFORM=offscreen -e LIBGL_ALWAYS_SOFTWARE=1 \
     -v "$PWD":/workspaces/latimsnap -w /workspaces/latimsnap \
-    latimsnap-base:6.9.3 bash -lc './build/LaTIM-SNAP -h' | head
+    latimsnap-base:6.9.3 bash -lc './build/LaTIM-SNAP -h | head'
+# "ITK-SnAP Command Line Usage: ..." (there is no --version option)
 ```
 
 #### 8.3 Rebuilding the toolchain (only when Qt/VTK/ITK change)
