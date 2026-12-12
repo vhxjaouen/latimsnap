@@ -19,6 +19,7 @@ find_python() {
   local candidates=(
     "${NEXTRT_VENV:-}"
     "${SNAP_VENV:-}"
+    "$HOME/i2i_venv"                      # standalone server install (README section 5)
     "$HOME/.local/share/LaTIM-SNAP/LaTIM-SNAP/dls_venv"
     "$HOME/.local/share/itksnap.org/ITK-SNAP/dls_venv"
     "$here/../../.venv"          # repository / development layout

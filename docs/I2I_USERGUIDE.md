@@ -185,7 +185,21 @@ It uses the venv created by **Set up Python packages …** (searched at the app'
 default location; override with `NEXTRT_VENV=/path/to/venv`), preserves the
 input's geometry and writes `float32` HU. `.nii`/`.nii.gz` natively, other
 formats with `SimpleITK` installed. `--timepoint N` selects a volume in a 4-D
-input.
+input. It prints `device : GPU (CUDA)` or explicitly says it fell back to CPU.
+
+**On a standalone server host** (no app installed, see §5.1) the same script
+ships with the package and finds `~/i2i_venv`:
+
+```bash
+~/latimsnap-i2i/nextrt-cbct --list
+~/latimsnap-i2i/nextrt-cbct --model 3d -i cbct.nii.gz -o ct.nii.gz
+for f in scans/*.nii.gz; do
+  ~/latimsnap-i2i/nextrt-cbct -q --model 3d -i "$f" -o "ct/$(basename "$f")"
+done
+```
+
+Same models, same `ModelRunner` as the server, so the output is bit-identical to
+a GUI transfer — useful for batches and smoke tests without a GUI.
 
 ---
 

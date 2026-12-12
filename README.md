@@ -130,7 +130,15 @@ The bundle ships `nextrt-cbct`, which runs the same models with the same runner:
 ```
 
 `--model 2d|2.5d|3d` maps to `cbct2ct_rrdb`, `cbct2ct_2d59`,
-`cbct2ct_univ_lska_film` (a model id works too). It uses the venv created by
+`cbct2ct_univ_lska_film` (a model id works too). **On a standalone GPU host**
+(§5) there is no app, so run the copy that came with the server package:
+
+```bash
+~/latimsnap-i2i/nextrt-cbct --model 3d -i cbct.nii.gz -o ct.nii.gz
+```
+
+It looks for the venv in `~/i2i_venv` (the name §5.1 uses); otherwise point it
+there explicitly: `NEXTRT_VENV=~/my_venv ~/latimsnap-i2i/nextrt-cbct …`. It uses the venv created by
 *Set up Python packages …* on its own (`NEXTRT_VENV=/path/to/venv` overrides),
 prints `device : GPU (CUDA)` or a warning if it fell back to CPU, keeps the
 input geometry and writes `float32` HU. `.nii`/`.nii.gz` are handled natively;
@@ -260,7 +268,30 @@ The URL field is what `Run` talks to: it overrides any server entry, needs no
 Set up buttons hide while it is set. Different port, a `socat`/`autossh`
 forward, a Tailscale address — anything you can `curl` works.
 
-#### 5.4 Letting the app open the tunnel itself (optional)
+#### 5.4 Batch on the GPU host, without the app (`nextrt-cbct`)
+
+The same folder ships a CLI, so a GPU host can denoise a folder of scans with no
+GUI and no HTTP:
+
+```bash
+~/latimsnap-i2i/nextrt-cbct --list
+~/latimsnap-i2i/nextrt-cbct --model 3d   -i cbct.nii.gz -o ct.nii.gz
+~/latimsnap-i2i/nextrt-cbct --model 2.5d -i cbct.nii.gz -o ct2.nii.gz
+~/latimsnap-i2i/nextrt-cbct --model 2d   -i cbct.nii.gz -o ct1.nii.gz
+```
+
+It uses the same models and the same `ModelRunner` as the server (bit-identical
+output), prints `device : GPU (CUDA)` or says it fell back to CPU, keeps the
+input geometry and writes `float32` HU. The venv is found at `~/i2i_venv`
+(override with `NEXTRT_VENV=…`). Loop it for a cohort:
+
+```bash
+for f in scans/*.nii.gz; do
+  ~/latimsnap-i2i/nextrt-cbct -q --model 3d -i "$f" -o "ct/$(basename "$f")"
+done
+```
+
+#### 5.5 Letting the app open the tunnel itself (optional)
 
 Same thing, without the `ssh -L` terminal: *Preferences ▸ Deep Learning ▸ New…*
 → Task Type **Image-to-Image**, Connection Type **Network connection to GPU
@@ -270,7 +301,7 @@ combo (`[remote, SSH]`) and the URL field shows the tunnel address once it is up
 `Servers ...` edits it; **Reconnect** in the Deep Learning panel re-opens the
 tunnel if it dropped.
 
-#### 5.5 If it does not work
+#### 5.6 If it does not work
 
 | symptom | cause / fix |
 |---|---|
