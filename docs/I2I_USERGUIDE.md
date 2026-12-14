@@ -183,7 +183,8 @@ The bundle ships `nextrt-cbct`, which runs the same models with the same runner:
 
 It uses the venv created by **Set up Python packages …** (searched at the app's
 default location; override with `NEXTRT_VENV=/path/to/venv`), preserves the
-input's geometry and writes `float32` HU. `.nii`/`.nii.gz` natively, other
+input's geometry and writes `float32` HU rounded to 1 HU (`--no-round` for
+unrounded float32). `.nii`/`.nii.gz` natively, other
 formats with `SimpleITK` installed. `--timepoint N` selects a volume in a 4-D
 input. It prints `device : GPU (CUDA)` or explicitly says it fell back to CPU.
 

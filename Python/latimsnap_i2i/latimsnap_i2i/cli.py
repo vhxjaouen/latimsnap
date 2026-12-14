@@ -137,6 +137,9 @@ def main(argv=None):
     p.add_argument("-o", "--output", help="output image (same format as the input by extension)")
     p.add_argument("--models-dir", default=DEFAULT_MODELS_DIR, help="folder with <id>.json + <id>.onnx")
     p.add_argument("--timepoint", type=int, default=0, help="4-D input: which volume to use (default 0)")
+    p.add_argument("--no-round", action="store_true",
+                   help="write unrounded float32 HU (default: round to 1 HU, "
+                        "which compresses to ~8 MB instead of ~109 MB for a 512^2x204 volume)")
     p.add_argument("--list", action="store_true", help="list the available models and exit")
     p.add_argument("-q", "--quiet", action="store_true", help="no progress output")
     args = p.parse_args(argv)
@@ -191,6 +194,10 @@ def main(argv=None):
 
     out = runner.run(vol[None].astype(np.float32), progress=progress, spacing=spacing)
     out = out[0] if out.ndim == 4 else out
+    if not args.no_round:
+        # Whole-HU output (the source CT/CBCT is integer-valued and the model
+        # emits continuous float32, which gzip cannot compress: 109 MB vs 8 MB).
+        out = np.rint(out)
     write_volume(args.output, out, head, args.input)
     if not args.quiet:
         print("output : %s  %.0f..%.0f HU" % (args.output, float(out.min()), float(out.max())),

@@ -179,9 +179,10 @@ It looks for the venv in `~/i2i_venv` (the name §5.1 uses); otherwise point it
 there explicitly: `NEXTRT_VENV=~/my_venv ~/latimsnap-i2i/nextrt-cbct …`. It uses the venv created by
 *Set up Python packages …* on its own (`NEXTRT_VENV=/path/to/venv` overrides),
 prints `device : GPU (CUDA)` or a warning if it fell back to CPU, keeps the
-input geometry and writes `float32` HU. `.nii`/`.nii.gz` are handled natively;
-other formats need `SimpleITK` in the venv. `--timepoint N` picks a volume from a
-4-D input.
+input geometry and writes `float32` HU rounded to 1 HU (pass `--no-round` for
+unrounded float32; rounded files compress to ~8 MB instead of ~109 MB).
+`.nii`/`.nii.gz` are handled natively; other formats need `SimpleITK` in the
+venv. `--timepoint N` picks a volume from a 4-D input.
 
 ### 5. The common setup: server on a GPU host, app on your laptop
 
@@ -321,7 +322,8 @@ GUI and no HTTP:
 It uses the same models and the same `ModelRunner` as the server (the output
 matches a GUI transfer to ~0.01–0.04 HU, i.e. float-ordering noise), prints
 `device : GPU (CUDA)` or says it fell back to CPU, keeps the
-input geometry and writes `float32` HU. The venv is found at `~/i2i_venv`
+input geometry and writes `float32` HU rounded to 1 HU (`--no-round` for
+unrounded float32). The venv is found at `~/i2i_venv`
 (override with `NEXTRT_VENV=…`). Loop it for a cohort:
 
 ```bash
