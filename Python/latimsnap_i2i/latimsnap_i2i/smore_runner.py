@@ -168,7 +168,57 @@ def run_nextrt_smore(
         elif mode == "self_train":
             train_spec = spec.spec.get("training") or {}
             preset = str(train_spec.get("preset", "fast")).lower()
-            if preset == "quality":
+            if preset == "turbo":
+                m_cfg = ModelConfig(
+                    backbone="nafnet",
+                    pipeline="single",
+                    single_grid="hr",
+                    naf_width=32,
+                    naf_enc_blocks=(2, 2, 2),
+                    naf_middle_blocks=2,
+                    naf_dec_blocks=(2, 2, 2),
+                )
+                t_cfg = TrainConfig(
+                    n_patches=int(train_spec.get("n_patches", 48000)),
+                    batch_size=int(train_spec.get("batch_size", 32)),
+                    patch_size=int(train_spec.get("patch_size", 48)),
+                    n_aug_rots=2,
+                    learning_rate=5e-4,
+                    n_iters=1,
+                    num_workers=int(train_spec.get("num_workers", 4)),
+                )
+                l_cfg = LossConfig(
+                    lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
+                    alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
+                )
+                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
+                infer_cfg.n_rots = int(spatial.get("n_rots", 2))
+            elif preset == "eclare":
+                m_cfg = ModelConfig(
+                    backbone="eclare",
+                    pipeline="single",
+                    single_grid="lr",
+                    wdsr_blocks=int(train_spec.get("wdsr_blocks", 16)),
+                    wdsr_channels=int(train_spec.get("wdsr_channels", 256)),
+                )
+                t_cfg = TrainConfig(
+                    n_patches=int(train_spec.get("n_patches", 256000)),
+                    batch_size=int(train_spec.get("batch_size", 128)),
+                    patch_size=int(train_spec.get("patch_size", 12)),
+                    n_aug_rots=2,
+                    learning_rate=3e-4,
+                    n_iters=1,
+                    num_workers=int(train_spec.get("num_workers", 4)),
+                )
+                l_cfg = LossConfig(
+                    lambda_l1=1.0,
+                    lambda_sobel=0.5,
+                    lambda_l1_mssim=0.0,
+                    lambda_fft=0.0,
+                )
+                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
+                infer_cfg.n_rots = int(spatial.get("n_rots", 2))
+            elif preset == "quality":
                 m_cfg = ModelConfig(
                     backbone=str((spec.model or {}).get("backbone", "nafnet")),
                     pipeline=str((spec.model or {}).get("pipeline", "aa_sr")),
@@ -183,6 +233,10 @@ def run_nextrt_smore(
                     n_iters=int(train_spec.get("n_iters", 2)),
                     num_workers=int(train_spec.get("num_workers", 4)),
                 )
+                l_cfg = LossConfig(
+                    lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
+                    alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
+                )
             else:
                 m_cfg = ModelConfig(
                     backbone=str((spec.model or {}).get("backbone", "nafnet")),
@@ -194,11 +248,11 @@ def run_nextrt_smore(
                     n_iters=int(train_spec.get("n_iters", 2)),
                     num_workers=int(train_spec.get("num_workers", 4)),
                 )
+                l_cfg = LossConfig(
+                    lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
+                    alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
+                )
 
-            l_cfg = LossConfig(
-                lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
-                alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
-            )
             save_wdir = train_spec.get("save_weight_dir")
             progress(0.15, "self-training NextRT-SMORE on scan")
             out_path, _ = run_pipeline(

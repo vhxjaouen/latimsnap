@@ -1,0 +1,42 @@
+{
+  "schema_version": "nextrt.spec/v1",
+  "suite": "nextrt-smore",
+  "id": "nextrt_smore_turbo",
+  "name": "Through-Plane Super-Resolution (NextRT-SMORE Turbo, ~50 s)",
+  "description": "Sub-minute self-supervised isotropic super-resolution trained on the current scan (1-stage NAFNet w=32, ESPRESO PSF, Back-Projection DC).",
+  "framework": "nextrt_smore",
+  "mode": "self_train",
+  "model": {
+    "backbone": "nafnet",
+    "pipeline": "single",
+    "in_slices": 1,
+    "joint_label": false
+  },
+  "input_channels": 1,
+  "output_channels": 1,
+  "preprocessing": {
+    "type": "minmax_01",
+    "clip_min": null,
+    "clip_max": null
+  },
+  "postprocessing": {
+    "type": "inv_minmax_01",
+    "clamp_floor": 0.0,
+    "dc_iters": 5,
+    "psf_mode": "espreso"
+  },
+  "spatial": {
+    "mode": "through_plane_sr",
+    "dim": 2,
+    "n_rots": 2,
+    "changes_geometry": true
+  },
+  "training": {
+    "preset": "turbo",
+    "n_patches": 48000,
+    "patch_size": 48,
+    "n_iters": 1,
+    "espreso_steps": 400
+  },
+  "output_dtype": "float32"
+}
