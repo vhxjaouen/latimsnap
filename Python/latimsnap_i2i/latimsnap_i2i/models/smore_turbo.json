@@ -37,7 +37,7 @@
     "n_subsequent_patches": 32000,
     "patch_size": 48,
     "n_iters": 3,
-    "espreso_steps": 400
+    "espreso_steps": 800
   },
   "output_dtype": "float32"
 }

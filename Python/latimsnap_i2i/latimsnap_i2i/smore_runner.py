@@ -192,7 +192,7 @@ def run_nextrt_smore(
                     lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
                     alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
                 )
-                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
+                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 800))
                 infer_cfg.n_rots = int(spatial.get("n_rots", 4))
             elif preset == "eclare_nafnet":
                 m_cfg = ModelConfig(
@@ -219,7 +219,7 @@ def run_nextrt_smore(
                     lambda_l1_mssim=0.0,
                     lambda_fft=0.0,
                 )
-                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
+                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 800))
                 infer_cfg.n_rots = int(spatial.get("n_rots", 2))
             elif preset == "eclare":
                 m_cfg = ModelConfig(
@@ -244,7 +244,7 @@ def run_nextrt_smore(
                     lambda_l1_mssim=0.0,
                     lambda_fft=0.0,
                 )
-                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
+                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 800))
                 infer_cfg.n_rots = int(spatial.get("n_rots", 2))
             elif preset == "quality":
                 m_cfg = ModelConfig(
