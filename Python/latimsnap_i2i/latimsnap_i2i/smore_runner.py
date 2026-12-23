@@ -180,11 +180,12 @@ def run_nextrt_smore(
                 )
                 t_cfg = TrainConfig(
                     n_patches=int(train_spec.get("n_patches", 48000)),
+                    n_subsequent_patches=int(train_spec.get("n_subsequent_patches", 32000)),
                     batch_size=int(train_spec.get("batch_size", 32)),
                     patch_size=int(train_spec.get("patch_size", 48)),
-                    n_aug_rots=2,
+                    n_aug_rots=4,
                     learning_rate=6e-4,
-                    n_iters=int(train_spec.get("n_iters", 2)),
+                    n_iters=int(train_spec.get("n_iters", 3)),
                     num_workers=int(train_spec.get("num_workers", 4)),
                 )
                 l_cfg = LossConfig(
@@ -192,7 +193,7 @@ def run_nextrt_smore(
                     alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
                 )
                 phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
-                infer_cfg.n_rots = int(spatial.get("n_rots", 2))
+                infer_cfg.n_rots = int(spatial.get("n_rots", 4))
             elif preset == "eclare_nafnet":
                 m_cfg = ModelConfig(
                     backbone="eclare_nafnet",
@@ -248,31 +249,39 @@ def run_nextrt_smore(
             elif preset == "quality":
                 m_cfg = ModelConfig(
                     backbone=str((spec.model or {}).get("backbone", "nafnet")),
-                    pipeline=str((spec.model or {}).get("pipeline", "aa_sr")),
+                    pipeline=str((spec.model or {}).get("pipeline", "single")),
+                    single_grid="hr",
                     naf_width=64,
                     naf_enc_blocks=(2, 2, 4, 6),
                     naf_middle_blocks=6,
                     naf_dec_blocks=(2, 2, 2, 2),
                 )
                 t_cfg = TrainConfig(
-                    n_patches=int(train_spec.get("n_patches", 192000)),
+                    n_patches=int(train_spec.get("n_patches", 128000)),
+                    n_subsequent_patches=int(train_spec.get("n_subsequent_patches", 96000)),
                     patch_size=int(train_spec.get("patch_size", 64)),
-                    n_iters=int(train_spec.get("n_iters", 2)),
+                    n_iters=int(train_spec.get("n_iters", 3)),
                     num_workers=int(train_spec.get("num_workers", 4)),
                 )
                 l_cfg = LossConfig(
                     lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
                     alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
                 )
-            else:
+            else:  # "fast" default (~5 min, +3.15 dB, 1-stage HR NAFNet w=64, p=64, iSMORE x3)
                 m_cfg = ModelConfig(
                     backbone=str((spec.model or {}).get("backbone", "nafnet")),
-                    pipeline=str((spec.model or {}).get("pipeline", "aa_sr")),
+                    pipeline=str((spec.model or {}).get("pipeline", "single")),
+                    single_grid="hr",
+                    naf_width=64,
+                    naf_enc_blocks=(2, 2, 4, 6),
+                    naf_middle_blocks=6,
+                    naf_dec_blocks=(2, 2, 2, 2),
                 )
                 t_cfg = TrainConfig(
-                    n_patches=int(train_spec.get("n_patches", 96000)),
-                    patch_size=int(train_spec.get("patch_size", 48)),
-                    n_iters=int(train_spec.get("n_iters", 2)),
+                    n_patches=int(train_spec.get("n_patches", 64000)),
+                    n_subsequent_patches=int(train_spec.get("n_subsequent_patches", 48000)),
+                    patch_size=int(train_spec.get("patch_size", 64)),
+                    n_iters=int(train_spec.get("n_iters", 3)),
                     num_workers=int(train_spec.get("num_workers", 4)),
                 )
                 l_cfg = LossConfig(
