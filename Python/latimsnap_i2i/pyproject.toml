@@ -23,6 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 onnx = ["onnxruntime>=1.14"]
 torch = ["torch>=2.0"]
+smore = ["nextrt-smore>=0.1.0"]
 
 [tool.setuptools]
 packages = ["latimsnap_i2i"]

@@ -98,7 +98,12 @@ class ModelSpec:
         self.dim = _infer_dim_from_model(self)
         if self.dim is None:
             self.dim = int(self.spatial.get("dim", spec.get("dim", 3)))
-        self.is_2d = _dim_is_2d(self.dim)
+        self.changes_geometry = bool(
+            self.spatial.get("changes_geometry", self.framework == "nextrt_smore")
+        )
+        # SMORE runs its own multi-angle 3D FBA along the auto-detected LR axis,
+        # so single-plane axis selection in the UI does not apply to it.
+        self.is_2d = False if self.framework == "nextrt_smore" else _dim_is_2d(self.dim)
 
 
 def _resolve_path(spec, key):
@@ -770,6 +775,8 @@ class ModelRunner:
         self.spec = spec
         self._runner = None
         self._input_name = "input"
+        self.source_metadata = None
+        self.last_metadata = None
 
     def load(self):
         if self.spec.framework == "identity":
@@ -780,6 +787,12 @@ class ModelRunner:
             self._runner, self._input_name = _load_onnx(self.spec)
         elif self.spec.framework == "torch":
             self._runner, self._input_name = _load_torch(self.spec, lambda f: None)
+        elif self.spec.framework == "nextrt_smore":
+            from latimsnap_i2i.smore_runner import validate_smore_spec
+
+            validate_smore_spec(self.spec)
+            self._runner = "nextrt_smore"
+            self._input_name = None
         else:
             raise ValueError("unsupported framework %r" % self.spec.framework)
 
@@ -794,7 +807,7 @@ class ModelRunner:
             return None
 
     def run(self, vol, progress=lambda f: None, spatial_override=None,
-            spacing=None):
+            spacing=None, metadata=None):
         """vol: (C, Z, Y, X) float32 -- the models' native (MONAI) layout.
         Returns (OC, Z, Y, X) float32. `server.py` transposes to/from its own
         (C, X, Y, Z) convention once, at the call site.
@@ -804,6 +817,22 @@ class ModelRunner:
         is applied to and how they are ensembled).
         """
         spec = self.spec
+        self.last_metadata = None
+        if spec.framework == "nextrt_smore":
+            from latimsnap_i2i.smore_runner import run_nextrt_smore
+
+            def _prog(frac, msg=None):
+                try:
+                    progress(frac, msg)
+                except TypeError:
+                    progress(frac)
+
+            out, out_meta = run_nextrt_smore(
+                spec, vol, metadata if metadata is not None else self.source_metadata, _prog
+            )
+            self.last_metadata = out_meta
+            return out
+
         progress(0.05)
         vol = vol.astype(np.float32)
 

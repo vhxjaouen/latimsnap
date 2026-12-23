@@ -128,8 +128,9 @@ def create_app(models_dir=None):
                 {"id": s.id, "name": s.name,
                  "output_channels": s.output_channels,
                  "dim": s.dim,
-                 # 2D spatial models can be applied per-plane; 3D cannot.
-                 "axes_supported": s.is_2d}
+                 # 2D spatial models can be applied per-plane; 3D and SMORE cannot.
+                 "axes_supported": s.is_2d,
+                 "changes_geometry": s.changes_geometry}
                 for s in state.model_registry.values()
             ]
         return {"models": out}
@@ -208,19 +209,21 @@ def create_app(models_dir=None):
             # Pass the source spacing: FiLM models condition on
             # log(dx), log(dy), log(dz) as the first 3 dims of `cond`.
             spacing = cached["metadata"].get("spacing")
+            runner.source_metadata = cached["metadata"]
             outp = runner.run(src, progress, spatial_override=spatial_override,
-                              spacing=spacing)  # (OC, X, Y, Z)
+                              spacing=spacing)
             # Ensure at least one channel if the model returned a bare scalar vol.
             if outp.ndim == 3:
                 outp = outp[None, ...]
 
+            out_meta = getattr(runner, "last_metadata", None) or cached["metadata"]
             # Undo the layout used on the way in. The models work in
             # (OC, Z, Y, X); the client expects an ITK-order buffer (X fastest)
             # with dimensions=[X,Y,Z], so the "itk" branch must NOT transpose.
             if is_itk:
-                return encode_result_itk(outp, base_metadata=cached["metadata"])
+                return encode_result_itk(outp, base_metadata=out_meta)
             return encode_result(np.transpose(outp, (0, 3, 2, 1)),
-                                 base_metadata=cached["metadata"])
+                                 base_metadata=out_meta)
 
         state.jobs.submit(job, _work)
         return {"job_id": job.job_id}
