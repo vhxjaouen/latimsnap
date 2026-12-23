@@ -183,13 +183,40 @@ def run_nextrt_smore(
                     batch_size=int(train_spec.get("batch_size", 32)),
                     patch_size=int(train_spec.get("patch_size", 48)),
                     n_aug_rots=2,
-                    learning_rate=5e-4,
-                    n_iters=1,
+                    learning_rate=6e-4,
+                    n_iters=int(train_spec.get("n_iters", 2)),
                     num_workers=int(train_spec.get("num_workers", 4)),
                 )
                 l_cfg = LossConfig(
                     lambda_ngf=float(train_spec.get("lambda_ngf", 0.0)),
                     alpha_ngf=float(train_spec.get("alpha_ngf", 0.015)),
+                )
+                phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
+                infer_cfg.n_rots = int(spatial.get("n_rots", 2))
+            elif preset == "eclare_nafnet":
+                m_cfg = ModelConfig(
+                    backbone="eclare_nafnet",
+                    pipeline="single",
+                    single_grid="lr",
+                    naf_width=int(train_spec.get("naf_width", 48)),
+                    naf_enc_blocks=(2,),
+                    naf_middle_blocks=4,
+                    naf_dec_blocks=(2,),
+                )
+                t_cfg = TrainConfig(
+                    n_patches=int(train_spec.get("n_patches", 192000)),
+                    batch_size=int(train_spec.get("batch_size", 64)),
+                    patch_size=int(train_spec.get("patch_size", 16)),
+                    n_aug_rots=2,
+                    learning_rate=2e-3,
+                    n_iters=1,
+                    num_workers=int(train_spec.get("num_workers", 4)),
+                )
+                l_cfg = LossConfig(
+                    lambda_l1=1.0,
+                    lambda_sobel=0.5,
+                    lambda_l1_mssim=0.0,
+                    lambda_fft=0.0,
                 )
                 phys_cfg.espreso_steps = int(train_spec.get("espreso_steps", 400))
                 infer_cfg.n_rots = int(spatial.get("n_rots", 2))
