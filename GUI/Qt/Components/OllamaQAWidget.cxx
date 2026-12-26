@@ -38,6 +38,7 @@
 #include <QMessageBox>
 #include <QTimer>
 #include <QSettings>
+#include <QSet>
 
 OllamaQAWidget::OllamaQAWidget(QWidget *parent)
   : QWidget(parent)
@@ -598,26 +599,52 @@ OllamaQAWidget::onFinished()
         // Ollama: {"models": [{"name": "gemma4:latest"}, ...]}
         if (resp.contains("models"))
         {
-          QJsonArray models = resp["models"].toArray();
-          for (auto it : models)
+          QSet<QString> seen;
+          for (auto it : resp["models"].toArray())
           {
             QString name = it.toObject()["name"].toString();
-            if (!name.isEmpty())
+            if (!name.isEmpty() && !seen.contains(name))
+              {
+              seen.insert(name);
               ui->comboModel->addItem(name);
+              }
           }
         }
       }
       else
       {
-        // llama.cpp: {"data": [{"id": "model-name"}, ...]}
+        // llama.cpp / OpenAI-compatible: {"data": [{"id": "model-name"}, ...]}
+        // Servers such as llama-swap advertise an alias as a separate
+        // entry (with an "alias_of" field) next to the canonical model;
+        // show each underlying model once. Fall back to listing the
+        // aliases if the server only exposes aliases.
         if (resp.contains("data"))
         {
           QJsonArray models = resp["data"].toArray();
+          QSet<QString> seen;
           for (auto it : models)
           {
-            QString id = it.toObject()["id"].toString();
-            if (!id.isEmpty())
+            QJsonObject entry = it.toObject();
+            if (entry.contains("alias_of"))
+              continue;
+            QString id = entry["id"].toString();
+            if (!id.isEmpty() && !seen.contains(id))
+              {
+              seen.insert(id);
               ui->comboModel->addItem(id);
+              }
+          }
+          if (ui->comboModel->count() == 0)
+          {
+            for (auto it : models)
+              {
+              QString id = it.toObject()["id"].toString();
+              if (!id.isEmpty() && !seen.contains(id))
+                {
+                seen.insert(id);
+                ui->comboModel->addItem(id);
+                }
+              }
           }
         }
       }

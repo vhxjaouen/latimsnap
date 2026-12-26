@@ -261,7 +261,8 @@ MainImageWindow::MainImageWindow(QWidget *parent) :
   m_DockRight->setAllowedAreas(Qt::RightDockWidgetArea);
   m_DockRight->setFeatures(
         QDockWidget::DockWidgetFloatable |
-        QDockWidget::DockWidgetMovable);
+        QDockWidget::DockWidgetMovable |
+        QDockWidget::DockWidgetClosable);
 
   m_RightDockStack = new QStackedWidget(m_DockRight);
   connect(m_RightDockStack, SIGNAL(currentChanged(int)),
@@ -288,6 +289,9 @@ MainImageWindow::MainImageWindow(QWidget *parent) :
   m_OllamaWidget->SetMainImageWindow(this);
   m_DockOllama->setWidget(m_OllamaWidget);
   this->addDockWidget(Qt::RightDockWidgetArea, m_DockOllama);
+  // Share the right column as tabs instead of splitting its height between
+  // the two docks, so each page gets the full column height and width.
+  this->tabifyDockWidget(m_DockRight, m_DockOllama);
   // Start hidden; users can toggle via View menu (dock widget toggle action)
   m_DockOllama->setVisible(false);
 
@@ -1348,6 +1352,7 @@ void MainImageWindow::OpenSnakeWizard()
   m_DockRight->setWindowTitle(tr("Segment 3D"));
   m_RightDockStack->setCurrentWidget(m_SnakeWizard);
   m_DockRight->setVisible(true);
+  m_DockRight->raise();
 }
 
 void MainImageWindow::AdjustMarginsForDocks()
@@ -2761,9 +2766,9 @@ void MainImageWindow::on_actionClose_Window_triggered()
 
 void MainImageWindow::onRightDockCurrentChanged(int)
 {
-  // Adjust the width of the stack to match the current widget
-  m_RightDockStack->setMaximumWidth(
-        m_RightDockStack->currentWidget()->maximumWidth());
+  // The stack must never inherit a page's width cap: the column is
+  // user-resizable and each page sizes itself within it.
+  m_RightDockStack->setMaximumWidth(QWIDGETSIZE_MAX);
 }
 
 
@@ -2828,6 +2833,7 @@ void MainImageWindow::on_actionRegistration_triggered()
   m_Model->GetRegistrationModel()->SetFreeRotationMode(false);
   m_RightDockStack->setCurrentWidget(m_RegistrationDialog);
   m_DockRight->setVisible(true);
+  m_DockRight->raise();
 }
 
 void MainImageWindow::on_actionImageToImage_triggered()
@@ -2845,6 +2851,7 @@ void MainImageWindow::on_actionImageToImage_triggered()
   m_DockRight->setWindowTitle(tr("Image-to-Image"));
   m_RightDockStack->setCurrentWidget(m_I2IRunDialog);
   m_DockRight->setVisible(true);
+  m_DockRight->raise();
 }
 
 
@@ -2856,6 +2863,7 @@ void MainImageWindow::on_actionFree_Rotation_Mode_triggered()
   m_Model->GetRegistrationModel()->SetFreeRotationMode(true);
   m_RightDockStack->setCurrentWidget(m_RegistrationDialog);
   m_DockRight->setVisible(true);
+  m_DockRight->raise();
 }
 
 void MainImageWindow::on_actionMainControlPanel_triggered()
