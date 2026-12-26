@@ -719,7 +719,20 @@ DeepLearningSegmentationModel::AsyncCheckStatus(const StatusCheckRequest &reques
               // has to wait on the network for it. Image-to-Image servers
               // have no /v2/models endpoint (they use /transfer_models,
               // fetched by ImageToImageModel), so skip this there.
-              result.pipelines = FetchRemotePipelines(cli);
+              // A failed model-list fetch must not mask a healthy
+              // /status: report connected (with an empty model list)
+              // rather than not-connected.
+              try
+                {
+                result.pipelines = FetchRemotePipelines(cli);
+                }
+              catch(std::exception &exc)
+                {
+                result.pipelines.clear();
+                qWarning() << "DeepLearningSegmentationModel: model list "
+                              "fetch failed for a reachable server:"
+                           << exc.what();
+                }
               }
             response.status = dls_model::NETWORK_CONNECTED_COMPATIBLE;
             response.message = version;
