@@ -3,6 +3,7 @@
 
 #include "DeepLearningServerEditor.h"
 #include "QProcessOutputTextWidget.h"
+#include "SNAPQtCommon.h"
 #include "QtPagedWidgetCoupling.h"
 #include "QtRadioButtonCoupling.h"
 #include "ui_DeepLearningServerEditor.h"
@@ -22,6 +23,7 @@
 #include <QFileInfo>
 #include <QCoreApplication>
 #include <QSet>
+#include <QLineEdit>
 #include <QtCore/qthread.h>
 
 void
@@ -228,7 +230,23 @@ DeepLearningServerEditor::SetModel(DeepLearningServerPropertiesModel *model)
   makeCoupling((QComboBox *) ui->inServerType, m_Model->GetTaskTypeModel());
   makeRadioGroupCoupling(ui->radioConnRemote, ui->radioConnLocal, m_Model->GetRemoteConnectionModel());
   makeCoupling(ui->inNickname, m_Model->GetNicknameModel());
-  makeCoupling(ui->inFullURL, m_Model->GetFullURLModel());
+  // The URL field is committed on editingFinished (Enter / focus out), not
+  // on every keystroke. SetFullURLValue normalises the text (prepends
+  // http://) and echoes it back through the model; with a per-keystroke
+  // coupling that rewrite moves the cursor and reformats the partial URL
+  // under the user's fingers, making the field practically uneditable.
+  connect(ui->inFullURL, &QLineEdit::editingFinished, this, [this]() {
+    std::string url = to_utf8(ui->inFullURL->text().trimmed());
+    if(url != m_Model->GetFullURL())
+      m_Model->SetFullURL(url);
+  });
+  this->connectITK(m_Model->GetFullURLModel(), ValueChangedEvent());
+  // Populate the field from the model on open (existing or legacy entry).
+  {
+    std::string url = m_Model->GetFullURL();
+    if(!url.empty())
+      ui->inFullURL->setText(from_utf8(url));
+  }
   makeCoupling(ui->chkTunnel, m_Model->GetUseSSHTunnelModel());
   makeCoupling(ui->inSSHUsername, m_Model->GetSSHUsernameModel());
   makeCoupling(ui->inSSHPrivateKey, m_Model->GetSSHPrivateKeyFileModel());
@@ -264,6 +282,18 @@ DeepLearningServerEditor::onModelUpdate(const EventBucket &bucket)
 {
   bool venv_changed = bucket.HasEvent(ValueChangedEvent(), m_Model->GetLocalPythonVEnvPathModel());
   bool remote_mode_changed = bucket.HasEvent(ValueChangedEvent(), m_Model->GetRemoteConnectionModel());
+  bool url_changed = bucket.HasEvent(ValueChangedEvent(), m_Model->GetFullURLModel());
+
+  // Reflect programmatic URL changes in the field, but never while the user
+  // is still typing in it.
+  if(url_changed && !ui->inFullURL->hasFocus())
+  {
+    std::string url = m_Model->GetFullURL();
+    if(!url.empty())
+      ui->inFullURL->setText(from_utf8(url));
+    else
+      ui->inFullURL->clear();
+  }
 
   // Handle change in the virtual environment path
   if(venv_changed || remote_mode_changed)
