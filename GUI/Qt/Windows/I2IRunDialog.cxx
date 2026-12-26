@@ -3,6 +3,7 @@
 
 #include "ImageToImageModel.h"
 #include "GlobalUIModel.h"
+#include "IRISApplication.h"
 #include "MainImageWindow.h"
 #include "PreferencesDialog.h"
 #include "SNAPQtCommon.h"
