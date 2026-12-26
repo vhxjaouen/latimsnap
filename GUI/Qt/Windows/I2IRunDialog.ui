@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>I2IRunDialog</class>
- <widget class="QDialog" name="I2IRunDialog">
+ <widget class="QWidget" name="I2IRunDialog">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -29,8 +29,8 @@
      <property name="title">
       <string>Server</string>
      </property>
-     <layout class="QGridLayout" name="gridServer">
-      <item row="0" column="0" colspan="3">
+     <layout class="QVBoxLayout" name="verticalLayoutServer">
+      <item>
        <widget class="QLabel" name="lblServerStatus">
         <property name="text">
          <string>Server: not running</string>
@@ -40,65 +40,13 @@
         </property>
        </widget>
       </item>
-      <item row="1" column="0" colspan="2">
-       <widget class="QComboBox" name="inServer">
-        <property name="toolTip">
-         <string>Which Image-to-Image server to use. Configure remote GPU servers in Preferences &#8594; Deep Learning.</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="2">
+      <item>
        <widget class="QPushButton" name="btnServerManage">
         <property name="text">
-         <string>Servers ...</string>
+         <string>Manage servers ...</string>
         </property>
         <property name="toolTip">
-         <string>Add, edit or remove Image-to-Image servers (local computer or remote GPU host).</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="0">
-       <widget class="QLabel" name="lblServerUrl">
-        <property name="text">
-         <string>URL</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="1">
-       <widget class="QLineEdit" name="inServerUrl">
-        <property name="placeholderText">
-         <string>http://127.0.0.1:8912</string>
-        </property>
-        <property name="toolTip">
-         <string>Base URL of the inference server used by Run. Works with a local server, an SSH forward, or a remote host - no entry needed.</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="2">
-       <widget class="QPushButton" name="btnServerTest">
-        <property name="text">
-         <string>Test</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="0">
-       <widget class="QPushButton" name="btnServerStart">
-        <property name="text">
-         <string>Start I2I server</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1">
-       <widget class="QPushButton" name="btnServerStop">
-        <property name="text">
-         <string>Stop</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="2">
-       <widget class="QPushButton" name="btnServerSetup">
-        <property name="text">
-         <string>Set up ...</string>
+         <string>Open Preferences &#8594; Deep Learning, where servers are added, edited, started and stopped.</string>
         </property>
        </widget>
       </item>
@@ -243,13 +191,6 @@
         </size>
        </property>
       </spacer>
-     </item>
-     <item>
-      <widget class="QDialogButtonBox" name="buttonBox">
-       <property name="standardButtons">
-        <set>QDialogButtonBox::Close</set>
-       </property>
-      </widget>
      </item>
     </layout>
    </item>

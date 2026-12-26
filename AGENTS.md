@@ -203,20 +203,23 @@ BUNDLE RUNTIME (fixed 2026-12-03):
 ## I2I / DL-server: current state (2026-12-03, branch `latimsnap-4.6`)
 
 ### Architecture (after redesign)
-- The **Image-to-Image dialog owns its server**: `GUI/Qt/Windows/I2IRunDialog.*`
-  has a "Server" group (status line, **Start I2I server**, **Stop**, **Set up ...**).
-  It selects/creates the a*Image-to-Image* server entry
-  (`DeepLearningSegmentationModel::FindOrAddLocalServer(TASK_IMAGE_TO_IMAGE, venv)`)
-  so it never talks to the segmentation server. `Run` auto-starts it if needed.
-- The app starts the local server via `QtLocalDeepLearningServerDelegate`
-  (`<venv>/bin/python -m latimsnap_i2i|itksnap_dls --port <random>`), and now
+- **Server administration is unified in Preferences > Deep Learning**
+  (`DeepLearningServerPanel`): server registry, task type, SSH tunnel and
+  local-server lifecycle via `QtLocalDeepLearningServerDelegate`
+  (`<venv>/bin/python -m latimsnap_i2i|itksnap_dls --port <random>`), which
   exports `LD_LIBRARY_PATH` = the venv's `nvidia/*/lib` dirs (so CUDA works).
-- "Set up ..." (`I2IRunDialog::RunServerSetup`) creates the venv if needed and
-  `pip install`s the package **bundled in the app** (`share/latimsnap-i2i`)
-  plus `onnxruntime-gpu` + the cu13 nvidia wheels (curand, cublas, cudnn-cu13,
-  cufft, cusolver, cusparse, cuda-runtime, nvjitlink, cusparselt-cu13).
-  Without those wheels the CUDA provider fails (`libcurand.so.10` missing) and
-  inference silently falls back to CPU.
+  The I2I run page (`GUI/Qt/Windows/I2IRunDialog.*`, a right-dock page on
+  `m_RightDockStack` since the unified-interface work) is read-only about
+  servers: it shows the active server's status and defers all management to
+  Preferences. It never creates entries, starts/stops servers, or overrides
+  the URL; `Run` refuses unless the active server is an I2I server.
+- "Set up Python Packages ..." (`DeepLearningServerEditor`, task-aware since
+  the unified-interface work) creates the venv and installs, for I2I, the
+  package **bundled in the app** (`share/latimsnap-i2i`) plus `onnxruntime-gpu`
+  + the cu13 nvidia wheels (curand, cublas, cudnn-cu13, cufft, cusolver,
+  cusparse, cuda-runtime, nvjitlink, cusparselt-cu13), and for segmentation
+  `itksnap-dls`. Without those wheels the CUDA provider fails
+  (`libcurand.so.10` missing) and inference silently falls back to CPU.
 - Guides/paths: `docs/I2I_USERGUIDE.md` (also **Help ▸ Deep-Learning Servers
   (I2I) Guide**), `WHERE-ARE-MY-THINGS.md`, `run-i2i-server.sh`, `bin/i2i-server`.
 

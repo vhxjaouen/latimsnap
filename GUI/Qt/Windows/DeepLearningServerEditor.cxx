@@ -341,8 +341,32 @@ DeepLearningServerEditor::on_PipUpgradePipFinished(int exitCode, QProcess::ExitS
     venvPython = QDir(ui->inPythonVEnv->text()).filePath("bin/python");
 #endif
 
-    // TODO: the desired version of itksnap-dls should not go here!
-    // This is where you would do the pip install
+    if(m_Model->GetTaskType() == DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE)
+      {
+      // I2I servers are not on PyPI: install the package bundled with the
+      // app plus the GPU wheel set (onnxruntime-gpu does not pull the CUDA
+      // runtime libraries itself; without them the CUDA provider fails to
+      // load and inference silently falls back to CPU).
+      const QString pkg_dir = QCoreApplication::applicationDirPath() + "/share/latimsnap-i2i";
+      if(!QFileInfo::exists(pkg_dir))
+        {
+        ui->txtInstallLog->append(
+            QString("<b>Error: bundled I2I server package not found at %1</b>").arg(pkg_dir));
+        return;
+        }
+      const QString gpu_wheels =
+          "onnxruntime-gpu nvidia-curand nvidia-cublas nvidia-cudnn-cu13 "
+          "nvidia-cufft nvidia-cusolver nvidia-cusparse nvidia-cuda-runtime "
+          "nvidia-nvjitlink nvidia-cusparselt-cu13";
+      QStringList args;
+      args << "-m" << "pip" << "install" << pkg_dir << gpu_wheels.split(' ', Qt::SkipEmptyParts);
+      auto *pip = new PythonProcess(venvPython, args, ui->txtInstallLog, this);
+      connect(pip, &PythonProcess::finished, this, &DeepLearningServerEditor::on_PipInstallI2IFinished);
+      pip->start();
+      return;
+      }
+
+    // Segmentation servers come from PyPI.
     QStringList args;
     QString package_spec = QString("itksnap-dls>=%1").arg(DeepLearningSegmentationModel::MINIMUM_SERVER_VERSION);
     args << "-m" << "pip" << "install" << package_spec;
@@ -350,6 +374,37 @@ DeepLearningServerEditor::on_PipUpgradePipFinished(int exitCode, QProcess::ExitS
     connect(pip, &PythonProcess::finished, this, &DeepLearningServerEditor::on_PipInstallDLSFinished);
     pip->start();
   }
+}
+
+void
+DeepLearningServerEditor::on_PipInstallI2IFinished(int exitCode, QProcess::ExitStatus status)
+{
+  if(exitCode != 0 || status != QProcess::NormalExit)
+    return;
+
+  // Refresh the bundled server package itself even when its version is
+  // unchanged, so re-running setup picks up fixes; --no-deps keeps the GPU
+  // wheels installed above from being re-downloaded.
+  const QString pkg_dir = QCoreApplication::applicationDirPath() + "/share/latimsnap-i2i";
+  QString venvPython;
+#if defined(Q_OS_WIN)
+  venvPython = QDir(ui->inPythonVEnv->text()).filePath("Scripts/python.exe");
+#else
+  venvPython = QDir(ui->inPythonVEnv->text()).filePath("bin/python");
+#endif
+  QStringList args;
+  args << "-m" << "pip" << "install" << "--force-reinstall" << "--no-deps" << pkg_dir;
+  auto *pip = new PythonProcess(venvPython, args, ui->txtInstallLog, this);
+  connect(pip, &PythonProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
+    if(code == 0 && st == QProcess::NormalExit)
+      {
+      ui->txtInstallLog->append("<b>=======================================</b>\n");
+      ui->txtInstallLog->append("<b>LaTIM-SNAP Image-to-Image Server is Ready!</b>\n");
+      ui->txtInstallLog->append("<b>=======================================</b>\n");
+      }
+    updateVEnvStatusDisplay();
+  });
+  pip->start();
 }
 
 void

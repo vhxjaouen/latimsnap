@@ -287,18 +287,20 @@ journalctl --user -u latimsnap-i2i | grep -i "providers active"   # CUDA or CPU?
 ssh -N -L 8912:127.0.0.1:8912 user@gpu-host        # keep open (or: ssh -fN …)
 ```
 
-*Tools → Image-to-Image…* → **URL** `http://127.0.0.1:8912` → **Test** (the
-status line lists the models it found, or the network error) → **Run**. The URL
-field overrides any server entry and is remembered; local Start/Stop/Set up hide
-while it is set.
+Register the forwarded endpoint once: *Preferences → Deep Learning → New…*:
+Task = **Image-to-Image**, Connection = **Network connection to GPU server**,
+Host `127.0.0.1`, Port `8912` (no SSH tunnel — the `ssh -N` forward above is
+the tunnel). Then *Tools → Image-to-Image* opens the right-dock page; its
+status line shows the active server, and **Run** transfers to it. Server
+selection, start/stop and setup all live in Preferences → Deep Learning.
 
 ### 5.3 Alternatively, let the app open the tunnel
 
 *Preferences → Deep Learning → New…*: Task = **Image-to-Image**, Connection =
 **Network connection to GPU server**, Host `127.0.0.1`, Port `8912`,
-✔ *Connect using secure shell (SSH) tunnel*, username + key. The entry then shows
-up in the dialog's **Server** combo as `[remote, SSH]`; **Reconnect** in the Deep
-Learning panel re-opens a dropped tunnel.
+✔ *Connect using secure shell (SSH) tunnel*, username + key. The entry then
+shows in the Image-to-Image dock page's status line as `[remote, SSH]`;
+**Reconnect** in the Deep Learning panel re-opens a dropped tunnel.
 
 ### 5.4 Rules and failure modes
 

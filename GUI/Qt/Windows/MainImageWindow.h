@@ -47,6 +47,7 @@ class LayerInspectorDialog;
 class QtProgressReporterDelegate;
 class ReorientImageDialog;
 class RegistrationDialog;
+class I2IRunDialog;
 class DropActionDialog;
 class MainControlPanel;
 class StatisticsDialog;
@@ -488,6 +489,9 @@ private:
   SmoothLabelsDialog *m_SmoothLabelsDialog;
 
   RegistrationDialog *m_RegistrationDialog;
+
+  // Created lazily on first use, then hosted as a page of m_RightDockStack
+  I2IRunDialog *m_I2IRunDialog = nullptr;
 
   DistributedSegmentationDialog *m_DSSDialog;
 

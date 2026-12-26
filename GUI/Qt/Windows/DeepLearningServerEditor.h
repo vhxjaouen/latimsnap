@@ -63,6 +63,7 @@ private slots:
   void on_VEnvInstallFinished(int exitCode, QProcess::ExitStatus status);
   void on_PipUpgradePipFinished(int exitCode, QProcess::ExitStatus status);
   void on_PipInstallDLSFinished(int exitCode, QProcess::ExitStatus status);
+  void on_PipInstallI2IFinished(int exitCode, QProcess::ExitStatus status);
   void on_SetupDLSFinished(int exitCode, QProcess::ExitStatus status);
 
   void on_btnFindVEnvFolder_clicked();

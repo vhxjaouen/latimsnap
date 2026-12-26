@@ -2832,8 +2832,19 @@ void MainImageWindow::on_actionRegistration_triggered()
 
 void MainImageWindow::on_actionImageToImage_triggered()
 {
-  I2IRunDialog dlg(m_Model->GetImageToImageModel(), m_Model, this);
-  dlg.exec();
+  // Remember the size of the window before the right dock was shown
+  m_SizeWithoutRightDock = this->size();
+
+  if(!m_I2IRunDialog)
+    {
+    m_I2IRunDialog = new I2IRunDialog(m_Model->GetImageToImageModel(), m_Model, this);
+    m_RightDockStack->addWidget(m_I2IRunDialog);
+    }
+
+  m_I2IRunDialog->Refresh();
+  m_DockRight->setWindowTitle(tr("Image-to-Image"));
+  m_RightDockStack->setCurrentWidget(m_I2IRunDialog);
+  m_DockRight->setVisible(true);
 }
 
 
