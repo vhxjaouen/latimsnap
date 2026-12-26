@@ -306,6 +306,10 @@ OllamaQAWidget::sendOllamaRequest(const QJsonObject &userMsg,
   QJsonDocument doc(body);
   QByteArray payload = doc.toJson(QJsonDocument::Compact);
 
+  // Record the user turn so follow-up requests carry the full history
+  // (previously only assistant replies were appended to m_Messages).
+  m_Messages.append(msgWithImages);
+
   QUrl url(serverUrl() + "/api/chat");
   QNetworkRequest req(url);
   req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -358,6 +362,10 @@ OllamaQAWidget::sendLlamaCppRequest(const QJsonObject &userMsg,
 
   QJsonDocument doc(body);
   QByteArray payload = doc.toJson(QJsonDocument::Compact);
+
+  // Record the user turn so follow-up requests carry the full history
+  // (previously only assistant replies were appended to m_Messages).
+  m_Messages.append(msgWithImages);
 
   QString endpoint;
   if (base.endsWith("/v1"))
