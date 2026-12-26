@@ -2260,7 +2260,7 @@ void RegistrationModel::RunDeformableRegistration(std::function<void(const QStri
   if(!this->VerifyPythonEnvironment(errMsg))
     {
     setStatus(QString("Python check failed: %1").arg(errMsg));
-    if(log) log->appendPlainText(QString("[SNAP] %1").arg(errMsg));
+    if(logCallback) logCallback(QString("[SNAP] %1").arg(errMsg));
     return;
     }
 
@@ -2269,7 +2269,7 @@ void RegistrationModel::RunDeformableRegistration(std::function<void(const QStri
   if(script.isEmpty())
     {
     setStatus("cli_snap.py not found (set SNAP_PTVREG_DIR or install pTVreg).");
-    if(log) log->appendPlainText("[SNAP] cli_snap.py could not be located.");
+    if(logCallback) logCallback("[SNAP] cli_snap.py could not be located.");
     return;
     }
 
@@ -2281,7 +2281,7 @@ void RegistrationModel::RunDeformableRegistration(std::function<void(const QStri
   if(!m_DeformableTempDirObj->isValid())
     {
     setStatus("Failed to create working directory.");
-    if(log) log->appendPlainText("[SNAP] Cannot create temp dir.");
+    if(logCallback) logCallback("[SNAP] Cannot create temp dir.");
     return;
     }
   m_DeformableTempDir = m_DeformableTempDirObj->path();
@@ -2340,10 +2340,10 @@ void RegistrationModel::RunDeformableRegistration(std::function<void(const QStri
   args += m_PTVregSettings.ToCliArguments(labelResolver);
 
   QString py = this->GetPythonInterpreterPath();
-  if(log)
+  if(logCallback)
     {
-    log->appendPlainText(QString("[SNAP] Working directory: %1").arg(m_DeformableTempDir));
-    log->appendPlainText(QString("[SNAP] %1 %2").arg(py, args.join(QChar(' '))));
+    logCallback(QString("[SNAP] Working directory: %1").arg(m_DeformableTempDir));
+    logCallback(QString("[SNAP] %1 %2").arg(py, args.join(QChar(' '))));
     }
 
   m_DeformableProcess = new QProcess();
