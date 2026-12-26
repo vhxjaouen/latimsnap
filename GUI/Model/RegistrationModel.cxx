@@ -116,7 +116,7 @@ RegistrationModel::RegistrationModel()
 
   // Deformable pTVreg state
   m_DeformableProcess          = NULL;
-  m_DeformableLogWidget        = nullptr;
+  m_DeformableLogCallback = nullptr;
   m_DeformableStatusLabel      = nullptr;
   m_DeformableProgressBar      = nullptr;
   m_DeformableFixedLayerId     = 0;
@@ -1755,7 +1755,6 @@ void RegistrationModel::IterationCallback(const itk::Object *object, const itk::
 #include <QDateTime>
 #include <QRegularExpression>
 
-#include "QProcessOutputTextWidget.h"
 
 #ifdef Q_OS_UNIX
 #  include <signal.h>
@@ -2222,15 +2221,15 @@ bool RegistrationModel::ExportImagesForDeformable(const QString &tempDir,
     }
   catch(std::exception &exc)
     {
-    if(m_DeformableLogWidget)
-      m_DeformableLogWidget->appendPlainText(
+    if(m_DeformableLogCallback)
+      m_DeformableLogCallback(
         QString("[SNAP] Failed to write inputs: %1").arg(exc.what()));
     return false;
     }
   return true;
 }
 
-void RegistrationModel::RunDeformableRegistration(QProcessOutputTextWidget *log,
+void RegistrationModel::RunDeformableRegistration(std::function<void(const QString &)> logCallback,
                                                    QLabel *statusLine,
                                                    QProgressBar *bar,
                                                    bool livePreviewPerIter,
@@ -2239,7 +2238,7 @@ void RegistrationModel::RunDeformableRegistration(QProcessOutputTextWidget *log,
   if(m_DeformableProcess && m_DeformableProcess->state() != QProcess::NotRunning)
     return;
 
-  m_DeformableLogWidget   = log;
+  m_DeformableLogCallback = logCallback;
   m_DeformableStatusLabel = statusLine;
   m_DeformableProgressBar = bar;
   m_DeformableStdoutBuffer.clear();
@@ -2328,8 +2327,8 @@ void RegistrationModel::RunDeformableRegistration(QProcessOutputTextWidget *log,
       }
     catch(std::exception &exc)
       {
-      if(m_DeformableLogWidget)
-        m_DeformableLogWidget->appendPlainText(
+      if(m_DeformableLogCallback)
+        m_DeformableLogCallback(
           QString("[SNAP] Failed to write label layer %1: %2")
             .arg(uid).arg(exc.what()));
       return QString();
@@ -2421,16 +2420,16 @@ void RegistrationModel::HandleDeformableStdout(const QByteArray &chunk)
 
     if(!this->ProcessDeformableMarkerLine(line))
       {
-      if(m_DeformableLogWidget)
-        m_DeformableLogWidget->appendPlainText(line);
+      if(m_DeformableLogCallback)
+        m_DeformableLogCallback(line);
       }
     }
 }
 
 void RegistrationModel::HandleDeformableStderr(const QByteArray &chunk)
 {
-  if(m_DeformableLogWidget)
-    m_DeformableLogWidget->appendPlainText(
+  if(m_DeformableLogCallback)
+    m_DeformableLogCallback(
       QString::fromUtf8(chunk));
 }
 
@@ -2442,8 +2441,8 @@ void RegistrationModel::HandleDeformableFinished(int exitCode, int exitStatus)
     QString line = QString::fromUtf8(m_DeformableStdoutBuffer).trimmed();
     if(!line.isEmpty() && !this->ProcessDeformableMarkerLine(line))
       {
-      if(m_DeformableLogWidget)
-        m_DeformableLogWidget->appendPlainText(line);
+      if(m_DeformableLogCallback)
+        m_DeformableLogCallback(line);
       }
     m_DeformableStdoutBuffer.clear();
     }
@@ -2568,8 +2567,8 @@ bool RegistrationModel::ProcessDeformableMarkerLine(const QString &line)
   if(line.startsWith("SNAP_CONFIG:"))
     {
     // Echo the resolved run configuration into the log for the record.
-    if(m_DeformableLogWidget)
-      m_DeformableLogWidget->appendPlainText(
+    if(m_DeformableLogCallback)
+      m_DeformableLogCallback(
         QString("[pTVreg config] %1").arg(
           line.mid(QStringLiteral("SNAP_CONFIG:").length())));
     return true;
@@ -2581,8 +2580,8 @@ bool RegistrationModel::ProcessDeformableMarkerLine(const QString &line)
     m_DeformableLastError = msg;
     if(m_DeformableStatusLabel)
       m_DeformableStatusLabel->setText(QString("Error: %1").arg(msg));
-    if(m_DeformableLogWidget)
-      m_DeformableLogWidget->appendPlainText(QString("[pTVreg error] %1").arg(msg));
+    if(m_DeformableLogCallback)
+      m_DeformableLogCallback(QString("[pTVreg error] %1").arg(msg));
     return true;
     }
 
@@ -2621,8 +2620,8 @@ void RegistrationModel::ApplyPreviewFromFile(const QString &path)
     }
   catch(std::exception &exc)
     {
-    if(m_DeformableLogWidget)
-      m_DeformableLogWidget->appendPlainText(
+    if(m_DeformableLogCallback)
+      m_DeformableLogCallback(
         QString("[SNAP] Failed to load preview: %1").arg(exc.what()));
     return;
     }

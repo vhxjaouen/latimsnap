@@ -795,8 +795,12 @@ void RegistrationDialog::onDeformableRunClicked()
   const bool live = m_DeformableLiveCheck && m_DeformableLiveCheck->isChecked();
   const int  every = m_DeformableLiveEvery ? m_DeformableLiveEvery->value() : 0;
 
+  // Log lines go through a callback so the model never touches UI widgets.
+  auto *logWidget = m_DeformableLogWidget;
   m_Model->RunDeformableRegistration(
-    m_DeformableLogWidget,
+    [logWidget](const QString &text) {
+      if(logWidget) logWidget->appendPlainText(text);
+    },
     m_DeformableStatusLabel,
     m_DeformableProgressBar,
     live,

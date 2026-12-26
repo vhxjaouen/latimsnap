@@ -25,7 +25,6 @@ class OptimizationProgressRenderer;
 class QLabel;
 class QProgressBar;
 class QProcess;
-class QProcessOutputTextWidget;
 class QTemporaryDir;
 class Registry;
 
@@ -279,11 +278,13 @@ public:
    *  explanation. */
   bool VerifyPythonEnvironment(QString &errMsg) const;
 
-  /** Kick off a deformable registration run. Non-blocking: the QProcess and
-   *  the widgets are wired up and control returns to the caller immediately.
-   *  ``log``, ``statusLine`` and ``bar`` are populated as the process
-   *  produces output. */
-  void RunDeformableRegistration(QProcessOutputTextWidget *log,
+  /** Kick off a deformable registration run. Non-blocking: the QProcess is
+   *  wired up and control returns to the caller immediately. ``logCallback``
+   *  is invoked with log lines as the process produces output; ``statusLine``
+   *  and ``bar`` are populated as well. The model stays free of UI-widget
+   *  dependencies: the caller (RegistrationDialog) supplies a callback that
+   *  appends to its log widget. */
+  void RunDeformableRegistration(std::function<void(const QString &)> logCallback,
                                  QLabel *statusLine,
                                  QProgressBar *bar,
                                  bool livePreviewPerIter,
@@ -568,10 +569,14 @@ protected:
   // widget-facing slots and forwarding lines back to this model.
   QProcess *m_DeformableProcess;
 
+  // Log sink for deformable runs, supplied by the dialog; empty when no
+  // run is active. Invoked with each log line instead of the model holding
+  // a pointer to the dialog's log widget.
+  std::function<void(const QString &)> m_DeformableLogCallback;
+
   // Cached widget pointers, only valid while a deformable run is active.
   // QPointer null-clears itself when the widget is destroyed (e.g. dialog
   // closed mid-run) so the marker parser never touches a dead widget.
-  QPointer<QProcessOutputTextWidget> m_DeformableLogWidget;
   QPointer<QLabel>                   m_DeformableStatusLabel;
   QPointer<QProgressBar>             m_DeformableProgressBar;
 
