@@ -227,6 +227,14 @@ void
 DeepLearningServerEditor::SetModel(DeepLearningServerPropertiesModel *model)
 {
   m_Model = model;
+  // Populate the task combo with explicit userData for each enum value: the
+  // combo coupling maps entries by itemData, and the static .ui items carry
+  // no data, which made every selection read back as 0 (Segmentation).
+  ui->inServerType->clear();
+  ui->inServerType->addItem(tr("Segmentation (nnInteractive)"),
+                            QVariant((int) DeepLearningServerPropertiesModel::TASK_SEGMENTATION));
+  ui->inServerType->addItem(tr("Image-to-Image"),
+                            QVariant((int) DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE));
   makeCoupling((QComboBox *) ui->inServerType, m_Model->GetTaskTypeModel());
   makeRadioGroupCoupling(ui->radioConnRemote, ui->radioConnLocal, m_Model->GetRemoteConnectionModel());
   makeCoupling(ui->inNickname, m_Model->GetNicknameModel());
