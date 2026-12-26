@@ -357,6 +357,10 @@ public:
     std::string hash;
     std::string url;
     bool        tunnel_missing = false;
+    // True when the selected server is an Image-to-Image server, whose
+    // model list lives at /transfer_models, not the segmentation
+    // /v2/models endpoint used by FetchRemotePipelines.
+    bool        is_image_to_image = false;
   };
 
   /** Capture the request for a status check. Call on the GUI thread. */

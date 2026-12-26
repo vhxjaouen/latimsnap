@@ -644,6 +644,8 @@ DeepLearningSegmentationModel::GetStatusCheckRequest()
     request.hash = sp->GetHash();
     request.tunnel_missing = sp->GetUseSSHTunnel() && GetProxyURL().empty();
     request.url = GetActualServerURL();
+    request.is_image_to_image =
+        sp->GetTaskType() == DeepLearningServerPropertiesModel::TASK_IMAGE_TO_IMAGE;
   }
   return request;
 }
@@ -711,9 +713,14 @@ DeepLearningSegmentationModel::AsyncCheckStatus(const StatusCheckRequest &reques
           auto version = root["version"].asString();
           if(version_meets_min(version, MINIMUM_SERVER_VERSION))
           {
-            // Get the list of models here, so that the GUI thread never has
-            // to wait on the network for it
-            result.pipelines = FetchRemotePipelines(cli);
+            if(!request.is_image_to_image)
+              {
+              // Get the list of models here, so that the GUI thread never
+              // has to wait on the network for it. Image-to-Image servers
+              // have no /v2/models endpoint (they use /transfer_models,
+              // fetched by ImageToImageModel), so skip this there.
+              result.pipelines = FetchRemotePipelines(cli);
+              }
             response.status = dls_model::NETWORK_CONNECTED_COMPATIBLE;
             response.message = version;
           }
