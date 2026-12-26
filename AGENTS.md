@@ -402,3 +402,28 @@ Secrets/hosts: `vincent@dual3090` (rclone `pcloud:`, training box),
   bug before: the launcher and the binary now prepend `share/latimsnap-i2i` to
   `PYTHONPATH`, and the I2I dialog also accepts an explicit **URL** (which
   overrides everything) — keep both.
+
+## latim/unified (2026-08-09)
+
+`latim/unified` is built on `latimsnap-4.6` (ITK-SNAP 4.6.0 + I2I/SMORE +
+greedy + AI Assistant), plus cherry-picked from `llm-pTVreg`:
+
+- `8bab3486` pTVreg bridge (RegistrationModel pTVreg QProcess backend,
+  PTVregSettingsDialog, packaged `pTVreg/` Python package + `cli_snap.py`),
+  conflict-resolved to keep BOTH `DEFORMABLE` (greedy) and
+  `DEFORMABLE_PTVREG` in `RegistrationModel::Transformation`.
+- `c39ae183`, `a7e46d39` pTVreg hardening / MATLAB parity.
+- `90cd8ff3` B-Spline order 3 in ResampleDialog; `f794c9d6` B-spline/Sinc
+  reslicing in RegistrationDialog (vector-image gating kept; SINC added to
+  `PopulateReslicerInterpCombo`).
+
+NOT ported yet (deliberate): the `llm-pTVreg` Ollama evolution
+(`6cacb0b3`..`5d8c9dfd`: vLLM/OpenAI backend, thinking tab, VRAM pre-warm,
+`/api/show` vision filter, JSON export) — it diverges from the 4.6
+`OllamaQAWidget` (Ollama + llama.cpp backends, multi-view composite) and
+conflicts in 6 files. Port feature-by-feature onto the 4.6 widget; do not
+cherry-pick the chain. The untracked local `pTVreg/` tree that was in the
+worktree was an older flat-layout copy, superseded by the committed
+`pTVreg/pTVreg/` package (backed up in /tmp, not committed). `dev` and `i2i`
+are superseded by `latimsnap-4.6` + this branch; pre-unification tips are
+tagged `backup/pre-unified-*`.
