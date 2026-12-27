@@ -18,10 +18,17 @@
 #include "MainImageWindow.h"
 #include "SliceViewPanel.h"
 #include "ViewPanel3D.h"
+#include "GenericView3D.h"
+#include "QtVTKRenderWindowBox.h"
 #include "QtFrameBufferOpenGLWidget.h"
 #include "SNAPCommon.h"
 #include "GlobalUIModel.h"
 #include "IRISApplication.h"
+#include "GenericImageData.h"
+#include "GenericSliceModel.h"
+#include "ImageWrapperBase.h"
+#include "ColorLabelTable.h"
+#include "ColorLabel.h"
 
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
@@ -34,6 +41,10 @@
 #include <QPixmap>
 #include <QPainter>
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfoList>
+#include <QOpenGLWidget>
 #include <QScrollBar>
 #include <QMessageBox>
 #include <QTimer>
@@ -216,42 +227,39 @@ OllamaQAWidget::onSendClicked()
   // Remember the working connection so the user doesn't have to retype it.
   saveSettings();
 
-  QList<QPair<QString, QString>> views = collectAttachedImages();
+  // Grab the checked views at full framebuffer resolution, compose them
+  // into ONE montage and encode it exactly once (JPEG 92, up to 768 px per
+  // panel). The same bytes go into the request and into the /tmp dump.
+  QList<QPair<QString, QImage>> views = collectAttachedImages();
 
   QJsonObject userMsg;
   userMsg["role"] = "user";
 
-  // Compose all attached views into a SINGLE labeled image.  Some vision
-  // servers/models only accept a limited number of image parts per message
-  // (e.g. 1 or 2) and silently drop the rest.  A single montage always
-  // carries every view, and the embedded labels tell the model what each
-  // panel shows.
   QList<QPair<QString, QString>> images;
-  QString compositeB64 = buildCompositeImageBase64(views);
-  if (!compositeB64.isEmpty())
-    images.append(qMakePair(QString("Composite"), compositeB64));
+  int compW = 0, compH = 0;
+  QByteArray compositeJpeg = buildCompositeJpeg(views, &compW, &compH);
+  if (!compositeJpeg.isEmpty())
+    images.append(qMakePair(QString("Composite"),
+                            QString::fromLatin1(compositeJpeg.toBase64())));
 
-  // The model only receives raw pixels; describe the montage explicitly.
+  // The model only receives raw pixels; describe the montage explicitly,
+  // including what is drawn in the annotated screenshot and the state of
+  // the loaded layers.
   QString modelContent = prompt;
+  QString dumpDir;
   if (!images.isEmpty())
   {
-    QStringList labels;
-    int idx = 1;
-    for (const auto &v : views)
-    {
-      QString desc;
-      if (v.first == "3D View")
-        desc = "3-dimensional volume rendering";
-      else
-        desc = "2D slice (" + v.first + " anatomical view)";
-      labels << QString("%1. %2 — %3").arg(idx++).arg(v.first, desc);
-    }
     modelContent = QString(
-        "I am attaching one medical composite image containing %1 "
-        "labeled panel(s), in left-to-right order:\n%2\n\n%3")
+        "I am attaching one annotated screenshot montage of a medical image "
+        "viewer containing %1 labeled panel(s). Each panel is what is "
+        "currently displayed in the viewer: overlays, segmentation colours, "
+        "annotations, crosshair, ruler, orientation letters and any visible "
+        "thumbnails are drawn into the image where enabled; intensity is "
+        "shown with the current window/level.\n%2\n\n%3")
                        .arg(views.size())
-                       .arg(labels.join("\n"))
+                       .arg(describeViewsForPrompt(views))
                        .arg(prompt);
+    dumpDir = dumpVlmInput(compositeJpeg, views, modelContent, prompt);
   }
   userMsg["content"] = modelContent;
 
@@ -263,7 +271,11 @@ OllamaQAWidget::onSendClicked()
     QStringList labels;
     for (const auto &v : views)
       labels << v.first;
-    note = QString(" *(attached: %1)*").arg(labels.join(", "));
+    if (!dumpDir.isEmpty())
+      note = QString(" *(attached: %1; VLM input saved to `%2`)*")
+                 .arg(labels.join(", "), dumpDir);
+    else
+      note = QString(" *(attached: %1)*").arg(labels.join(", "));
   }
   appendMessageToDisplay("user", prompt, note);
   ui->editPrompt->clear();
@@ -779,9 +791,8 @@ OllamaQAWidget::grabSlicePanel(int index) const
   if (!panel)
     return QImage();
 
-  // Grab the raw framebuffer of the slice canvas directly.  This is more
-  // reliable than QWidget::grab() on the whole panel, which can come back
-  // empty for OpenGL-backed content.
+  // Grab the raw framebuffer of the slice canvas directly (rendered slice
+  // with whatever overlays/decorations/thumbnails are currently shown).
   QWidget *canvas = panel->findChild<QWidget *>("sliceViewCanvas");
   if (auto *gl = qobject_cast<QOpenGLWidget *>(canvas))
     return gl->grabFramebuffer();
@@ -796,18 +807,40 @@ OllamaQAWidget::grab3DView() const
   if (!m_MainWindow)
     return QImage();
 
-  QWidget *target = m_MainWindow->centralWidget();
-  if (!target)
+  // Grab ONLY the 3D view's framebuffer (previously this grabbed the whole
+  // central widget, i.e. all four panels plus their chrome).
+  ViewPanel3D *panel3d = m_MainWindow->Get3DPanel();
+  if (!panel3d)
     return QImage();
-
-  QPixmap pix = target->grab();
-  return pix.toImage();
+  GenericView3D *box = panel3d->Get3DView();
+  if (!box)
+    return QImage();
+  if (auto *gl = qobject_cast<QOpenGLWidget *>(box->GetInternalWidget()))
+    return gl->grabFramebuffer();
+  return box->grab().toImage();
 }
 
-QList<QPair<QString, QString>>
+QByteArray
+OllamaQAWidget::encodeJpeg(const QImage &img, int maxDim, int quality) const
+{
+  if (img.isNull())
+    return QByteArray();
+
+  QImage scaled = img;
+  if (maxDim > 0 && (scaled.width() > maxDim || scaled.height() > maxDim))
+    scaled = scaled.scaled(maxDim, maxDim, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+
+  QByteArray bytes;
+  QBuffer buffer(&bytes);
+  buffer.open(QIODevice::WriteOnly);
+  scaled.save(&buffer, "JPEG", quality);
+  return bytes;
+}
+
+QList<QPair<QString, QImage>>
 OllamaQAWidget::collectAttachedImages()
 {
-  QList<QPair<QString, QString>> result;
+  QList<QPair<QString, QImage>> result;
 
   // Map each anatomical direction to the display window (panel index) that
   // is actually showing it.  This index depends on the image orientation and
@@ -835,17 +868,15 @@ OllamaQAWidget::collectAttachedImages()
     if (!s.cb->isChecked())
       continue;
     QImage img = grabSlicePanel(dirToPanel(s.dir));
-    QString b64 = encodeImageBase64(img);
-    if (!b64.isEmpty())
-      result.append(qMakePair(QString(s.label), b64));
+    if (!img.isNull())
+      result.append(qMakePair(QString(s.label), img));
   }
 
   if (ui->checkAttach3d->isChecked())
   {
     QImage img = grab3DView();
-    QString b64 = encodeImageBase64(img);
-    if (!b64.isEmpty())
-      result.append(qMakePair("3D View", b64));
+    if (!img.isNull())
+      result.append(qMakePair(QString("3D View"), img));
   }
 
   return result;
@@ -891,84 +922,248 @@ OllamaQAWidget::syncAttachAllState()
   ui->checkAttachAll->blockSignals(false);
 }
 
-QString
-OllamaQAWidget::encodeImageBase64(const QImage &img) const
-{
-  if (img.isNull())
-    return QString();
-
-  QImage scaled = img;
-  const int maxDim = 256;
-  if (scaled.width() > maxDim || scaled.height() > maxDim)
-    scaled = scaled.scaled(maxDim, maxDim, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-
-  QByteArray bytes;
-  QBuffer buffer(&bytes);
-  buffer.open(QIODevice::WriteOnly);
-  scaled.save(&buffer, "JPEG", 85);
-  return QString::fromLatin1(bytes.toBase64());
-}
-
-QString
-OllamaQAWidget::buildCompositeImageBase64(
-    const QList<QPair<QString, QString>> &views) const
+QByteArray
+OllamaQAWidget::buildCompositeJpeg(
+    const QList<QPair<QString, QImage>> &views,
+    int *outWidth, int *outHeight) const
 {
   if (views.isEmpty())
-    return QString();
+    return QByteArray();
 
-  // Decode each view and render it at 256px max per view.
-  const int maxDim = 256;
-  const int gap = 8;
-  int panelH = 0, totalW = gap * (views.size() - 1);
+  // Decode nothing: work directly from the full-resolution framebuffers.
+  // 1-2 panels -> single row; 3-4 panels -> 2x2 grid so the montage stays
+  // roughly square (a 4-wide strip would be downscaled by the model's
+  // vision encoder right back to unreadable panels).
+  const int maxDim = 768;
+  const int gap = 12;
+  const int quality = 92;
+
   QVector<QImage> panels;
   QVector<QString> labels;
-
   for (const auto &v : views)
   {
-    QImage img;
-    if (!img.loadFromData(QByteArray::fromBase64(v.second.toLatin1())))
+    QImage img = v.second;
+    if (img.isNull())
       continue;
-    img = img.scaled(maxDim, maxDim, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    panelH = qMax(panelH, img.height());
-    totalW += img.width();
+    if (img.width() > maxDim || img.height() > maxDim)
+      img = img.scaled(maxDim, maxDim, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     panels.push_back(img);
     labels.push_back(v.first);
   }
-
   if (panels.isEmpty())
-    return QString();
+    return QByteArray();
 
-  // Thin label strip across the top of the montage.
-  const int labelH = 24;
-  QImage composite(totalW, panelH + labelH, QImage::Format_RGB32);
+  const int n = panels.size();
+  const int cols = (n >= 3) ? 2 : n;
+  const int rows = (n + cols - 1) / cols;
+  int cellW = 0, cellH = 0;
+  for (const QImage &img : panels)
+  {
+    cellW = qMax(cellW, img.width());
+    cellH = qMax(cellH, img.height());
+  }
+
+  // Label strip height scales with the panel size so annotations stay legible.
+  const int labelH = qBound(24, cellH / 16, 44);
+  const int totalW = cols * cellW + (cols - 1) * gap;
+  const int totalH = rows * (cellH + labelH) + (rows - 1) * gap;
+
+  QImage composite(totalW, totalH, QImage::Format_RGB32);
   composite.fill(Qt::black);
 
   QPainter p(&composite);
   p.setRenderHint(QPainter::Antialiasing);
+  p.setRenderHint(QPainter::TextAntialiasing);
   QFont f = p.font();
-  f.setPointSize(14);
   f.setBold(true);
+  f.setPixelSize(qMax(12, int(labelH * 0.55)));
   p.setFont(f);
+  p.setPen(Qt::white);
 
-  int x = 0;
-  for (int i = 0; i < panels.size(); ++i)
+  for (int i = 0; i < n; ++i)
   {
     const QImage &panel = panels[i];
-    // Draw the label centered above the panel
-    QRect labelRect(x, 0, panel.width(), labelH);
-    p.setPen(Qt::white);
+    const int r = i / cols;
+    const int c = i % cols;
+    const int cellX = c * (cellW + gap);
+    const int cellY = r * (cellH + labelH + gap);
+
+    QRect labelRect(cellX, cellY, cellW, labelH);
     p.drawText(labelRect, Qt::AlignCenter, labels[i]);
-    // Draw the panel below the label
-    p.drawImage(x, labelH, panel);
-    x += panel.width() + gap;
+
+    const int x = cellX + (cellW - panel.width()) / 2;
+    const int y = cellY + labelH + (cellH - panel.height()) / 2;
+    p.drawImage(x, y, panel);
   }
   p.end();
+
+  if (outWidth) *outWidth = totalW;
+  if (outHeight) *outHeight = totalH;
 
   QByteArray bytes;
   QBuffer buffer(&bytes);
   buffer.open(QIODevice::WriteOnly);
-  composite.save(&buffer, "JPEG", 85);
-  return QString::fromLatin1(bytes.toBase64());
+  composite.save(&buffer, "JPEG", quality);
+  return bytes;
+}
+
+QString
+OllamaQAWidget::describeViewsForPrompt(
+    const QList<QPair<QString, QImage>> &views) const
+{
+  auto *model = m_MainWindow ? m_MainWindow->GetModel() : nullptr;
+  auto *driver = model ? model->GetDriver() : nullptr;
+  auto *gid = (driver && driver->IsMainImageLoaded())
+                  ? driver->GetCurrentImageData() : nullptr;
+
+  // Layer context shared by all panels.
+  QStringList layerLines;
+  if (gid)
+  {
+    if (ImageWrapperBase *main = gid->GetMain())
+      layerLines << QString("Active base layer: %1")
+                        .arg(QString::fromStdString(main->GetNickname()));
+    QStringList overlays;
+    for (auto it = gid->GetLayers(OVERLAY_ROLE); !it.IsAtEnd(); ++it)
+      if (ImageWrapperBase *ov = it.GetLayer())
+        overlays << QString::fromStdString(ov->GetNickname());
+    if (!overlays.isEmpty())
+      layerLines << QString("Visible overlay layers: %1").arg(overlays.join(", "));
+
+    if (LabelImageWrapper *seg = gid->GetActiveSegmentationLayer())
+    {
+      layerLines << QString("Active segmentation layer: %1")
+                        .arg(QString::fromStdString(seg->GetNickname()));
+      QStringList labels;
+      if (auto *clt = driver->GetColorLabelTable())
+      {
+        for (size_t id = 1; id <= 255; ++id)
+        {
+          if (!clt->IsColorLabelValid((LabelType) id))
+            continue;
+          ColorLabel cl = clt->GetColorLabel(id);
+          if (cl.IsVisible())
+          {
+            QString nm = QString::fromUtf8(cl.GetLabel() ? cl.GetLabel() : "");
+            labels << QString("%1 (%2)").arg(nm, QString::number(id));
+          }
+        }
+      }
+      if (!labels.isEmpty())
+        layerLines << QString("Visible segmentation labels: %1").arg(labels.join(", "));
+    }
+  }
+
+  const int n = views.size();
+  const QString layout = (n >= 3)
+      ? "Layout: 2x2 grid — top row panels 1-2, bottom row panels 3-4 (left to right)."
+      : "Layout: single row, panels left to right.";
+
+  QStringList lines;
+  int idx = 1;
+  for (const auto &v : views)
+  {
+    const QString &name = v.first;
+    if (name == "3D View")
+    {
+      lines << QString("%1. 3D View — volume rendering of the loaded layers").arg(idx++);
+      continue;
+    }
+    int sliceIndex = -1;
+    if (driver)
+    {
+      AnatomicalDirection dir = ANATOMY_AXIAL;
+      if (name == "Sagittal") dir = ANATOMY_SAGITTAL;
+      else if (name == "Coronal") dir = ANATOMY_CORONAL;
+      int panel = driver->GetDisplayWindowForAnatomicalDirection(dir);
+      if (model && panel >= 0 && panel <= 2)
+        if (GenericSliceModel *sm = model->GetSliceModel((unsigned int) panel))
+          sliceIndex = sm->GetSliceIndex();
+    }
+    QString desc = QString("%1. %2 — 2D slice (%2 anatomical view)").arg(idx++).arg(name);
+    if (sliceIndex >= 0)
+      desc += QString(", slice index %1").arg(sliceIndex);
+    lines << desc;
+  }
+
+  QString preamble = QString("Panels:\n%1\n%2").arg(lines.join("\n"), layout);
+  if (!layerLines.isEmpty())
+    preamble += "\n" + layerLines.join("\n");
+  return preamble;
+}
+
+QString
+OllamaQAWidget::dumpVlmInput(const QByteArray &compositeJpeg,
+                             const QList<QPair<QString, QImage>> &views,
+                             const QString &sentContent,
+                             const QString &userPrompt) const
+{
+  QString root = QString::fromLocal8Bit(qgetenv("LATIMSNAP_AI_DUMP_DIR"));
+  if (root.isEmpty())
+    root = "/tmp/latimsnap-ai";
+
+  QDir rootDir(root);
+  if (!rootDir.mkpath("."))
+    return QString();
+
+  const QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz");
+  const QString dirPath = rootDir.filePath(stamp);
+  QDir dir(dirPath);
+  if (!dir.mkpath("."))
+    return QString();
+
+  // Exact bytes embedded in the request.
+  if (QFile f(dir.filePath("composite.jpg")); f.open(QIODevice::WriteOnly))
+    f.write(compositeJpeg);
+
+  // Full-resolution source grabs of each panel (before montage downscale).
+  dir.mkpath("panels");
+  QJsonArray panelInfo;
+  for (const auto &v : views)
+  {
+    QString safe = v.first.toLower();
+    safe.replace(' ', '_');
+    QString rel = QString("panels/%1.jpg").arg(safe);
+    QByteArray bytes = encodeJpeg(v.second, 4096, 92);
+    if (QFile f(dir.filePath(rel)); f.open(QIODevice::WriteOnly))
+      f.write(bytes);
+    QJsonObject pi;
+    pi["label"] = v.first;
+    pi["file"] = rel;
+    pi["width"] = v.second.width();
+    pi["height"] = v.second.height();
+    panelInfo.append(pi);
+  }
+
+  // Exact text sent to the model.
+  if (QFile f(dir.filePath("prompt.txt")); f.open(QIODevice::WriteOnly))
+    f.write(sentContent.toUtf8());
+
+  // Request metadata.
+  QJsonObject info;
+  info["timestamp"] = QDateTime::currentDateTime().toString(Qt::ISODate);
+  info["backend"] = (m_Backend == 0) ? "Ollama" : "llama.cpp";
+  info["server"] = serverUrl();
+  info["model"] = ui->comboModel->currentText().trimmed();
+  info["user_prompt"] = userPrompt;
+  info["sent_content"] = sentContent;
+  info["composite"] = QJsonObject{
+      {"file", "composite.jpg"},
+      {"bytes", compositeJpeg.size()}};
+  info["panels"] = panelInfo;
+  if (QFile f(dir.filePath("request.json")); f.open(QIODevice::WriteOnly))
+    f.write(QJsonDocument(info).toJson(QJsonDocument::Indented));
+
+  // Keep only the 20 most recent dumps.
+  QStringList existing = rootDir.entryList(
+      QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+  while (existing.size() > 20)
+  {
+    const QString old = existing.takeFirst();
+    QDir(rootDir.filePath(old)).removeRecursively();
+  }
+
+  return dirPath;
 }
 
 QString

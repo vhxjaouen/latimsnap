@@ -117,15 +117,35 @@ private:
   void finalizeAssistantMessage();
   QImage grabSlicePanel(int index) const;
   QImage grab3DView() const;
-  QString encodeImageBase64(const QImage &img) const;
-  QString buildCompositeImageBase64(
-      const QList<QPair<QString, QString>> &views) const;
+  QByteArray encodeJpeg(const QImage &img, int maxDim, int quality) const;
+
+  // Compose the attached views into ONE labeled montage (single row for
+  // 1-2 panels, 2x2 grid for 3-4) at up to 768 px per panel, and return
+  // the JPEG bytes (quality 92). Those exact bytes are base64-embedded in
+  // the request and dumped for inspection.
+  QByteArray buildCompositeJpeg(
+      const QList<QPair<QString, QImage>> &views,
+      int *outWidth = nullptr, int *outHeight = nullptr) const;
+
+  // Per-panel description (anatomical view, slice index, active layer,
+  // visible overlays/segmentation) appended to the prompt so the model
+  // knows what the annotated screenshot contains.
+  QString describeViewsForPrompt(
+      const QList<QPair<QString, QImage>> &views) const;
+
+  // Write the exact VLM input to <dump root>/<timestamp>/ (composite.jpg,
+  // panels/<label>.jpg, prompt.txt, request.json) and return the folder.
+  QString dumpVlmInput(const QByteArray &compositeJpeg,
+                       const QList<QPair<QString, QImage>> &views,
+                       const QString &sentContent,
+                       const QString &userPrompt) const;
+
   void setBusy(bool busy);
   QString serverUrl() const;
 
-  // Collect base64 images for all checked views; returns list of
-  // QPair<label, base64> (e.g. ("Axial", "...")).
-  QList<QPair<QString, QString>> collectAttachedImages();
+  // Grab all checked views at full framebuffer resolution; returns list of
+  // QPair<label, QImage> (e.g. ("Axial", img)).
+  QList<QPair<QString, QImage>> collectAttachedImages();
 
   // Sync the "All 3" tristate checkbox to reflect Axial/Sagittal/Coronal.
   void syncAttachAllState();

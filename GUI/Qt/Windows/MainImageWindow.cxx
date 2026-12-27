@@ -1260,6 +1260,11 @@ SliceViewPanel * MainImageWindow::GetSlicePanel(unsigned int i)
     return NULL;
 }
 
+ViewPanel3D * MainImageWindow::Get3DPanel()
+{
+  return ui->panel3D;
+}
+
 void MainImageWindow::closeEvent(QCloseEvent *event)
 {
   // Close all the windows that are open

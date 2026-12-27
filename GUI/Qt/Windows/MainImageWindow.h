@@ -32,6 +32,7 @@
 #include "SNAPCommon.h"
 
 class SliceViewPanel;
+class ViewPanel3D;
 class WindowTitleElider;
 class GlobalUIModel;
 class QDockWidget;
@@ -81,6 +82,8 @@ public:
   ~MainImageWindow();
 
   SliceViewPanel *GetSlicePanel(unsigned int i);
+
+  ViewPanel3D *Get3DPanel();
 
   // Initialize with a model
   void Initialize(GlobalUIModel *model);

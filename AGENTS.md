@@ -43,14 +43,28 @@ miss without help; verify before adding.
 - Files: `GUI/Qt/Components/OllamaQAWidget.{h,cxx,ui}`; dock wired in
   `GUI/Qt/Windows/MainImageWindow.cxx:269-289` (Views menu toggle, starts
   hidden).
-- Currently **Ollama-only**: `POST {server}/api/chat`, ND-JSON streaming,
-  parses `{"message":{"content":...},"done":bool}`; history in `m_Messages`;
-  view capture = `grab()` → downscale to ≤1024px → Base64 JPEG in `images`
-  array. See `OllamaQAWidget.cxx:224-283`.
-- **vLLM is an un-implemented goal.** vLLM speaks OpenAI-style
-  `/v1/chat/completions` (SSE, different JSON shape) — that schema mismatch vs
-  Ollama's `/api/chat` is the main integration hurdle. A backend abstraction is
-  the likely next step; don't assume any vLLM code exists yet.
+- Two backends (`comboBackend`): **Ollama** (`POST {server}/api/chat`, ND-JSON,
+  `/api/tags` model list) and **llama.cpp / OpenAI-compatible**
+  (`POST {server}/v1/chat/completions`, SSE, `/v1/models` model list; skips
+  `alias_of` entries so llama-swap aliases don't duplicate models). History in
+  `m_Messages` (user + assistant turns); settings in `QSettings` under `llm/*`.
+- **View capture** (annotated viewport screenshots, not raw voxels): slice
+  panels via `sliceViewCanvas` `grabFramebuffer()` (includes overlays,
+  segmentation colours, annotations, crosshair, ruler, orientation letters,
+  visible thumbnails, current W/L); 3D via `ViewPanel3D::Get3DView()` internal
+  framebuffer. Views are composed into ONE montage (row for 1–2 panels, 2×2
+  grid for 3–4) at 768 px/panel and JPEG-92 encoded **once**
+  (`buildCompositeJpeg`). The prompt preamble (`describeViewsForPrompt`) names
+  each panel's view/slice index and the active layer, visible overlays,
+  segmentation layer and visible labels.
+- **VLM input dump**: every send with attachments writes
+  `<dump>/<timestamp>/{composite.jpg (exact bytes sent), panels/*.jpg (full-res
+  grabs), prompt.txt, request.json}`; default dump root `/tmp/latimsnap-ai`
+  (override `LATIMSNAP_AI_DUMP_DIR`), keeps last 20, path shown in chat note.
+- **vLLM `--served-model-name` API-key auth** is not specially handled: the
+  llama.cpp POST sends no Authorization header (works for local no-auth
+  servers). vLLM/Strata itself speaks the same OpenAI-compatible protocol and
+  works via the llama.cpp backend when unauthenticated.
 
 ## Deep-learning servers (how to start them)
 - User guide: `docs/I2I_USERGUIDE.md`. In the app: **Help ▸ Deep-Learning
