@@ -90,6 +90,8 @@
 #include <QItemDelegate>
 #include <QPainter>
 #include <QDockWidget>
+#include <QSettings>
+#include <QCloseEvent>
 #include <QMessageBox>
 #include <QDropEvent>
 #include <QDragEnterEvent>
@@ -106,6 +108,10 @@
 #ifdef Q_OS_WIN
 #  include <windows.h>
 #endif
+
+// Version tag for QSettings "layout/mainWindowState" (bump to invalidate old
+// saved dock layouts after dock structure changes).
+static const int DOCK_LAYOUT_VERSION = 1;
 
 QString read_tooltip_qt(const QString &filename)
 {
@@ -322,6 +328,23 @@ MainImageWindow::MainImageWindow(QWidget *parent) :
 
   // Hide the right dock for now
   m_DockRight->setVisible(false);
+
+  // Restore the saved dock layout (widths, active tab, floating state) if
+  // it matches this layout version; otherwise use the default AI dock width
+  // the first time it is shown.
+  {
+    QSettings qs;
+    if(qs.value("layout/version", 0).toInt() == DOCK_LAYOUT_VERSION)
+      {
+      QByteArray state = qs.value("layout/mainWindowState").toByteArray();
+      if(!state.isEmpty())
+        m_DockLayoutRestored = this->restoreState(state, DOCK_LAYOUT_VERSION);
+      }
+  }
+  if(m_DockLayoutRestored)
+    m_OllamaDockWidthApplied = true;
+  connect(m_DockOllama, &QDockWidget::visibilityChanged,
+          this, &MainImageWindow::onOllamaDockVisibilityChanged);
 
   // Hide the dock when the wizard finishes
   connect(m_SnakeWizard, SIGNAL(wizardFinished()),
@@ -1265,8 +1288,27 @@ ViewPanel3D * MainImageWindow::Get3DPanel()
   return ui->panel3D;
 }
 
+void MainImageWindow::onOllamaDockVisibilityChanged(bool visible)
+{
+  // First time the AI Assistant dock is shown without a restored layout,
+  // give the right column a comfortable width instead of the old ~380 px.
+  if(!visible || m_OllamaDockWidthApplied)
+    return;
+  m_OllamaDockWidthApplied = true;
+  if(m_DockLayoutRestored)
+    return;
+  this->resizeDocks({m_DockOllama}, {560}, Qt::Horizontal);
+}
+
 void MainImageWindow::closeEvent(QCloseEvent *event)
 {
+  // Persist dock layout (widths, active tabs, floating state) across sessions.
+  {
+    QSettings qs;
+    qs.setValue("layout/version", DOCK_LAYOUT_VERSION);
+    qs.setValue("layout/mainWindowState", this->saveState(DOCK_LAYOUT_VERSION));
+  }
+
   // Close all the windows that are open
   QApplication::closeAllWindows();
 

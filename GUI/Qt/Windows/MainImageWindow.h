@@ -442,6 +442,11 @@ private:
   QDockWidget *m_DockOllama = nullptr;
   OllamaQAWidget *m_OllamaWidget = nullptr;
 
+  // One-time default width for the AI Assistant dock and layout persistence
+  bool m_OllamaDockWidthApplied = false;
+  bool m_DockLayoutRestored = false;
+  void onOllamaDockVisibilityChanged(bool visible);
+
   // A stack widget for the right dock
   QStackedWidget *m_RightDockStack;
 
