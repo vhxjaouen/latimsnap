@@ -62,6 +62,8 @@ private slots:
   void onFinished();
   void onErrorOccurred();
   void onBackendChanged(int idx);
+  void onRecentSelected(int idx);
+  void onClearRecentClicked();
 
   // Multi-view attachment sync
   void onAttachAllToggled(int state);
@@ -106,6 +108,34 @@ private:
   // Persisted model name requested on startup, applied once the model list
   // for the selected backend has been fetched.
   QString m_PreferredModel;
+
+  // A previously used connection (AI Assistant history, QSettings llm/recent).
+  struct RecentConnection
+  {
+    int     backend = 0;
+    QString server;
+    QString model;
+  };
+
+  /** Normalize a server URL for history matching (trim, strip trailing '/'). */
+  static QString normalizeServerUrl(const QString &url);
+
+  /** Load/save the recent connection list (newest first, max 10). */
+  QList<RecentConnection> loadRecent() const;
+  void saveRecent(const QList<RecentConnection> &list) const;
+
+  /** Rebuild the Recent combo from settings (index 0 = placeholder). */
+  void refreshRecentCombo();
+
+  /** Remember the current backend/server/model as the most recent entry. */
+  void recordRecentConnection();
+
+  /** Restore a saved connection: backend, server URL and preferred model,
+   *  then trigger the normal model-list fetch. */
+  void restoreConnection(const RecentConnection &c);
+
+  /** Model last used with this backend+server, or empty if unknown. */
+  QString lastModelForServer(int backend, const QString &server) const;
 
   void saveSettings();
   void loadSettings();

@@ -40,6 +40,30 @@
     </layout>
    </item>
    <item>
+    <layout class="QHBoxLayout" name="horizontalLayoutRecent">
+     <item>
+      <widget class="QLabel" name="labelRecent">
+       <property name="text">
+        <string>Recent:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="comboRecent"/>
+     </item>
+     <item>
+      <widget class="QPushButton" name="btnClearRecent">
+       <property name="text">
+        <string>Clear</string>
+       </property>
+       <property name="toolTip">
+        <string>Forget all recent AI Assistant connections</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
     <layout class="QHBoxLayout" name="horizontalLayoutSettings">
      <item>
       <widget class="QLabel" name="labelServer">

@@ -72,6 +72,10 @@ OllamaQAWidget::OllamaQAWidget(QWidget *parent)
   connect(ui->btnRefreshModels, &QPushButton::clicked, this, &OllamaQAWidget::onRefreshModelsClicked);
   connect(ui->comboBackend, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
           this, &OllamaQAWidget::onBackendChanged);
+  connect(ui->comboRecent, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
+          this, &OllamaQAWidget::onRecentSelected);
+  connect(ui->btnClearRecent, &QPushButton::clicked,
+          this, &OllamaQAWidget::onClearRecentClicked);
 
   connect(ui->checkAttachAll, static_cast<void (QCheckBox::*)(int)>(&QCheckBox::stateChanged),
           this, &OllamaQAWidget::onAttachAllToggled);
@@ -89,6 +93,7 @@ OllamaQAWidget::OllamaQAWidget(QWidget *parent)
   // Restore the last used connection (backend, server, model, view
   // checkboxes) from persistent settings.
   loadSettings();
+  refreshRecentCombo();
 
   // Trigger the initial model-list fetch for the restored backend.
   onBackendChanged(ui->comboBackend->currentIndex());
@@ -224,8 +229,10 @@ OllamaQAWidget::onSendClicked()
     return;
   }
 
-  // Remember the working connection so the user doesn't have to retype it.
+  // Remember the working connection so the user doesn't have to retype it,
+  // and record it in the recent-connections history.
   saveSettings();
+  recordRecentConnection();
 
   // Grab the checked views at full framebuffer resolution, compose them
   // into ONE montage and encode it exactly once (JPEG 92, up to 768 px per
@@ -1182,24 +1189,201 @@ OllamaQAWidget::saveSettings()
   QSettings s;
   s.setValue("llm/backend", ui->comboBackend->currentIndex());
   s.setValue("llm/server", ui->editServer->text().trimmed());
-  s.setValue("llm/model", ui->comboModel->currentText().trimmed());
+  // An empty model list (e.g. while switching servers) must not erase the
+  // preferred model: keep m_PreferredModel until a real model is selected.
+  QString curModel = ui->comboModel->currentText().trimmed();
+  if (!curModel.isEmpty())
+    m_PreferredModel = curModel;
+  s.setValue("llm/model", m_PreferredModel);
   s.setValue("llm/attach_axial", ui->checkAxial->isChecked());
   s.setValue("llm/attach_sagittal", ui->checkSagittal->isChecked());
   s.setValue("llm/attach_coronal", ui->checkCoronal->isChecked());
   s.setValue("llm/attach_3d", ui->checkAttach3d->isChecked());
+}
 
-  m_PreferredModel = ui->comboModel->currentText().trimmed();
+QString
+OllamaQAWidget::normalizeServerUrl(const QString &url)
+{
+  QString u = url.trimmed();
+  while (u.endsWith('/'))
+    u.chop(1);
+  return u;
+}
+
+QList<OllamaQAWidget::RecentConnection>
+OllamaQAWidget::loadRecent() const
+{
+  QList<RecentConnection> list;
+  QSettings s;
+  QByteArray raw = s.value("llm/recent", QByteArray()).toByteArray();
+  if (raw.isEmpty())
+    return list;
+  QJsonParseError err;
+  QJsonDocument doc = QJsonDocument::fromJson(raw, &err);
+  if (err.error != QJsonParseError::NoError || !doc.isArray())
+    return list;
+  for (const QJsonValue &v : doc.array())
+  {
+    QJsonObject o = v.toObject();
+    RecentConnection c;
+    c.backend = o["backend"].toInt(0);
+    c.server  = o["server"].toString();
+    c.model   = o["model"].toString();
+    if (!c.server.isEmpty())
+      list.append(c);
+  }
+  return list;
+}
+
+void
+OllamaQAWidget::saveRecent(const QList<RecentConnection> &list) const
+{
+  QJsonArray arr;
+  for (const RecentConnection &c : list)
+  {
+    QJsonObject o;
+    o["backend"] = c.backend;
+    o["server"]  = c.server;
+    o["model"]   = c.model;
+    arr.append(o);
+  }
+  QSettings s;
+  s.setValue("llm/recent",
+             QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)));
+}
+
+void
+OllamaQAWidget::refreshRecentCombo()
+{
+  QList<RecentConnection> list = loadRecent();
+  ui->comboRecent->blockSignals(true);
+  ui->comboRecent->clear();
+  ui->comboRecent->addItem(tr("— Recent connections —"), QVariant(-1));
+  for (int i = 0; i < list.size(); ++i)
+  {
+    const RecentConnection &c = list[i];
+    QString backend = (c.backend == 0) ? "Ollama" : "llama.cpp";
+    QString text = QString("%1 · %2").arg(backend, c.server);
+    if (!c.model.isEmpty())
+      text += QString(" · %1").arg(c.model);
+    ui->comboRecent->addItem(text, QVariant(i));
+  }
+  ui->comboRecent->setCurrentIndex(0);
+  ui->comboRecent->setEnabled(list.isEmpty() ? false : true);
+  ui->btnClearRecent->setEnabled(!list.isEmpty());
+  ui->comboRecent->blockSignals(false);
+}
+
+void
+OllamaQAWidget::recordRecentConnection()
+{
+  QString server = normalizeServerUrl(serverUrl());
+  if (server.isEmpty())
+    return;
+  QString model = ui->comboModel->currentText().trimmed();
+  if (model.isEmpty())
+    model = m_PreferredModel;
+
+  RecentConnection cur;
+  cur.backend = ui->comboBackend->currentIndex();
+  cur.server = server;
+  cur.model = model;
+
+  QList<RecentConnection> list = loadRecent();
+  for (int i = list.size() - 1; i >= 0; --i)
+  {
+    const RecentConnection &e = list[i];
+    if (e.backend == cur.backend &&
+        normalizeServerUrl(e.server) == server &&
+        e.model == cur.model)
+      list.removeAt(i);
+  }
+  list.prepend(cur);
+  while (list.size() > 10)
+    list.removeLast();
+  saveRecent(list);
+  refreshRecentCombo();
+}
+
+QString
+OllamaQAWidget::lastModelForServer(int backend, const QString &server) const
+{
+  const QString norm = normalizeServerUrl(server);
+  for (const RecentConnection &c : loadRecent())
+  {
+    if (c.backend == backend &&
+        normalizeServerUrl(c.server) == norm &&
+        !c.model.isEmpty())
+      return c.model;
+  }
+  return QString();
+}
+
+void
+OllamaQAWidget::restoreConnection(const RecentConnection &c)
+{
+  const int backend = qBound(0, c.backend, ui->comboBackend->count() - 1);
+
+  // Set backend + URL without firing intermediate fetches, then run the
+  // normal backend-change path once (clears the list and fetches models).
+  ui->comboBackend->blockSignals(true);
+  ui->comboBackend->setCurrentIndex(backend);
+  ui->comboBackend->blockSignals(false);
+  ui->editServer->setText(normalizeServerUrl(c.server));
+
+  onBackendChanged(backend);
+
+  // Apply the entry's model after onBackendChanged (which resets model text);
+  // the fetch applies m_PreferredModel once the list arrives.
+  m_PreferredModel = c.model;
+  saveSettings();
+  ui->labelStatus->setText(c.model.isEmpty()
+                               ? tr("Restoring connection...")
+                               : tr("Restoring connection (%1)...").arg(c.model));
+}
+
+void
+OllamaQAWidget::onRecentSelected(int idx)
+{
+  if (idx <= 0)
+    return;
+  int ai = ui->comboRecent->itemData(idx).toInt();
+  QList<RecentConnection> list = loadRecent();
+  if (ai < 0 || ai >= list.size())
+  {
+    refreshRecentCombo();
+    return;
+  }
+  RecentConnection c = list[ai];
+  restoreConnection(c);
+  // Touching an entry moves it to the front.
+  recordRecentConnection();
+}
+
+void
+OllamaQAWidget::onClearRecentClicked()
+{
+  saveRecent(QList<RecentConnection>());
+  refreshRecentCombo();
 }
 
 void
 OllamaQAWidget::loadSettings()
 {
   QSettings s;
-  m_PreferredModel = s.value("llm/model", QString()).toString();
-
-  QString server = s.value("llm/server", QString()).toString();
+  const QString server = s.value("llm/server", QString()).toString();
   if (!server.isEmpty())
     ui->editServer->setText(server);
+
+  const int backend = s.value("llm/backend", 0).toInt();
+
+  // Per-server last-model memory: if this backend+server is in the recent
+  // history, prefer the model last used with it; otherwise fall back to the
+  // global last model (backward compatible with llm/model).
+  m_PreferredModel = s.value("llm/model", QString()).toString();
+  const QString serverModel = lastModelForServer(backend, server);
+  if (!serverModel.isEmpty())
+    m_PreferredModel = serverModel;
 
   ui->checkAxial->setChecked(s.value("llm/attach_axial", true).toBool());
   ui->checkSagittal->setChecked(s.value("llm/attach_sagittal", true).toBool());
@@ -1207,7 +1391,6 @@ OllamaQAWidget::loadSettings()
   ui->checkAttach3d->setChecked(s.value("llm/attach_3d", false).toBool());
   syncAttachAllState();
 
-  int backend = s.value("llm/backend", 0).toInt();
   ui->comboBackend->blockSignals(true);
   ui->comboBackend->setCurrentIndex(backend);
   ui->comboBackend->blockSignals(false);
