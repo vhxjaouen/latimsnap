@@ -23,7 +23,10 @@ ALIASES = {
     "2d": "cbct2ct_rrdb",
     "2.5d": "cbct2ct_2d59",
     "25d": "cbct2ct_2d59",
-    "3d": "cbct2ct_univ_lska_film",
+    "3d": "cbct2ct_univ_v2_3d_imp",
+    "3d-v2": "cbct2ct_univ_v2_3d_imp",
+    "v2": "cbct2ct_univ_v2_3d_imp",
+    "3d-v1": "cbct2ct_univ_lska_film",
 }
 
 DEFAULT_MODELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
@@ -121,6 +124,8 @@ def pick_model(models_dir, name, registry=None):
     if not reg:
         raise SystemExit("nextrt-cbct: no model cards found in %s" % models_dir)
     mid = ALIASES.get(name.lower(), name)
+    if mid not in reg and name.lower() == "3d" and "cbct2ct_univ_lska_film" in reg:
+        mid = "cbct2ct_univ_lska_film"
     if mid not in reg:
         raise SystemExit("nextrt-cbct: unknown model %r. Available: %s"
                          % (name, ", ".join(sorted(reg))))
@@ -132,9 +137,11 @@ def main(argv=None):
         prog="nextrt-cbct",
         description="CBCT -> CT denoising, full volume, with the models shipped in LaTIM-SNAP.")
     p.add_argument("-m", "--model", default="3d",
-                   help="2d (VJ016), 2.5d (9-slice) or 3d (universal, default); a model id also works")
+                   help="2d (VJ016), 2.5d (9-slice), 3d (universal v2, default), 3d-v1; or a model id")
     p.add_argument("-i", "--input", help="input image (.nii.gz native, others need SimpleITK)")
     p.add_argument("-o", "--output", help="output image (same format as the input by extension)")
+    p.add_argument("--mask", default="", help="optional body mask volume for v2 models (auto-detected if omitted)")
+    p.add_argument("--region", default="", help="optional anatomy region (ab|th|hn|brain|pelvis|unknown)")
     p.add_argument("--models-dir", default=DEFAULT_MODELS_DIR, help="folder with <id>.json + <id>.onnx")
     p.add_argument("--timepoint", type=int, default=0, help="4-D input: which volume to use (default 0)")
     p.add_argument("--no-round", action="store_true",
@@ -192,7 +199,13 @@ def main(argv=None):
             last[0] = pct
             print("  %3d%%" % pct, file=sys.stderr, flush=True)
 
-    out = runner.run(vol[None].astype(np.float32), progress=progress, spacing=spacing)
+    run_kw = {"progress": progress, "spacing": spacing}
+    if args.mask:
+        mask_vol, _, _ = read_volume(args.mask, args.timepoint)
+        run_kw["mask"] = mask_vol
+    if args.region:
+        run_kw["region"] = args.region
+    out = runner.run(vol[None].astype(np.float32), **run_kw)
     out = out[0] if out.ndim == 4 else out
     if not args.no_round:
         # Whole-HU output (the source CT/CBCT is integer-valued and the model

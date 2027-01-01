@@ -1,0 +1,72 @@
+{
+  "id": "cbct2ct_univ_v2_3d_imp",
+  "name": "CBCT->CT universal v2 3D NAFNet-LSKA + ImplicitHead (2025 43.02 / 2023 58.14 HU)",
+  "framework": "onnx",
+  "model": {
+    "onnx_path": "cbct2ct_univ_v2_3d_imp.onnx"
+  },
+  "input_channels": 3,
+  "output_channels": 1,
+  "preprocessing": {
+    "type": "minmax",
+    "min": -1024.0,
+    "max": 3000.0,
+    "to": [
+      -1,
+      1
+    ]
+  },
+  "postprocessing": {
+    "type": "denorm_minmax",
+    "min": -1024.0,
+    "max": 3000.0
+  },
+  "conditioning": {
+    "type": "cbct_v2_implicit",
+    "input_name": "cond",
+    "coords_name": "coords",
+    "n_quantiles": 16,
+    "soft_window_hu": [
+      -200.0,
+      300.0
+    ],
+    "auto_mask_thresh_hu": -750.0,
+    "spacing_log": true,
+    "default_region": "UNKNOWN"
+  },
+  "spatial": {
+    "mode": "patches",
+    "dim": 3,
+    "patch_size": [
+      16,
+      384,
+      384
+    ],
+    "overlap": 0.25,
+    "crop_foreground": true,
+    "adaptive_xy": true,
+    "max_adaptive_xy": 512,
+    "batch_size": 2,
+    "padding": "replicate"
+  },
+  "output_dtype": "float32",
+  "training": {
+    "experiment": "arm_e_nafnet3d_w32_warm_16x384_imp",
+    "hu_clip": [
+      -1024.0,
+      3000.0
+    ],
+    "cond_dim": 25,
+    "metrics": {
+      "synthrad2025_val_30vol_mae_hu": 43.02,
+      "synthrad2025_ab_mae_hu": 40.49,
+      "synthrad2025_th_mae_hu": 42.89,
+      "synthrad2025_hn_mae_hu": 45.68,
+      "synthrad2023_val_18vol_mae_hu": 58.14,
+      "synthrad2023_brain_mae_hu": 56.60,
+      "synthrad2023_pelvis_mae_hu": 59.67,
+      "psnr_db": 33.58,
+      "ms_ssim": 0.9689
+    }
+  }
+}

@@ -125,7 +125,7 @@ def _infer_dim_from_model(spec):
     """
     if spec.framework != "onnx":
         return None
-    path = _resolve_path(spec, "onnx_path")
+    path = _resolve_path(spec, "onnx_path") or _resolve_path(spec, "onnx_path_fp16")
     if not path or not os.path.exists(path):
         return None
     try:
@@ -184,15 +184,25 @@ def _is_oom(exc):
 
 def _load_onnx(spec):
     import onnxruntime as ort
-    model_path = _resolve_path(spec, "onnx_path")
+    fp32_path = _resolve_path(spec, "onnx_path")
+    fp16_path = _resolve_path(spec, "onnx_path_fp16")
+    has_cuda = "CUDAExecutionProvider" in ort.get_available_providers()
+    want_fp16 = (
+        has_cuda
+        and fp16_path is not None
+        and os.path.exists(fp16_path)
+        and os.environ.get("NEXTRT_DISABLE_FP16", "0") != "1"
+    )
+    model_path = fp16_path if want_fp16 else fp32_path
     if not model_path or not os.path.exists(model_path):
         raise FileNotFoundError("onnx_path not found: %r" % model_path)
     # Use CPUExecutionProvider by default (AI engines may use others).
     sess_options = ort.SessionOptions()
     sess_options.log_severity_level = 3
+    sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     # Prefer GPU when available. TensorRT is intentionally not listed (it needs
     # a separate install and would otherwise print init errors and fall back).
-    if "CUDAExecutionProvider" in ort.get_available_providers():
+    if has_cuda:
         # Lean CUDA memory use: the 3-D model allocates multi-GB activations for
         # an 8x256x256 slab, and on a shared GPU (e.g. a 16 GB A4000 with other
         # jobs) the default settings are the difference between working and
@@ -212,17 +222,25 @@ def _load_onnx(spec):
         providers = [("CUDAExecutionProvider", cu_opts), "CPUExecutionProvider"]
     else:
         providers = ["CPUExecutionProvider"]
-    log.info("onnx inference providers requested: %s", providers)
+    log.info("onnx inference model=%s  providers requested: %s",
+             os.path.basename(model_path), providers)
     sess = ort.InferenceSession(
         model_path, sess_options=sess_options, providers=providers)
     # Report what was ACTUALLY selected. onnxruntime silently falls back to CPU
     # when the CUDA provider fails to load (e.g. libcublasLt missing), which is
-    # ~100x slower for a full volume. Make that impossible to overlook: the app
-    # shows the server's stdout in the server output panel.
+    # ~100x slower for a full volume. If we tried loading an FP16 graph and fell
+    # back to CPU, reload the FP32 graph so CPU doesn't emulate FP16 slowly.
     active = sess.get_providers()
+    if want_fp16 and (not active or active[0] != "CUDAExecutionProvider") and fp32_path and os.path.exists(fp32_path):
+        log.warning("CUDA provider unavailable for FP16 model; falling back to FP32 %s on CPU",
+                    os.path.basename(fp32_path))
+        sess = ort.InferenceSession(
+            fp32_path, sess_options=sess_options, providers=["CPUExecutionProvider"])
+        active = sess.get_providers()
     if active and active[0] == "CUDAExecutionProvider":
         free = _gpu_free_memory()
-        log.info("onnx providers active: %s%s", active,
+        log.info("onnx providers active: %s (%s)%s", active,
+                 "FP16" if want_fp16 else "FP32",
                  "" if free is None else "  (GPU free memory: %.1f GB)" % (free / 1e9))
     else:
         log.warning(
@@ -314,13 +332,158 @@ def _cbct_volume_quantiles(vol_norm, n_quantiles=16, body_threshold_norm=-0.975)
     return np.quantile(body, probs).astype(np.float32)
 
 
-def _build_cond(vol_norm, cond_cfg, spacing=None):
+_V2_REGIONS = ("AB", "TH", "HN", "BRAIN", "PELVIS", "UNKNOWN")
+_V2_REGION_ALIASES = {
+    "ab": "AB", "abdomen": "AB", "abdominal": "AB",
+    "th": "TH", "thorax": "TH", "thoracic": "TH", "chest": "TH", "lung": "TH",
+    "hn": "HN", "head and neck": "HN", "head-and-neck": "HN", "head_and_neck": "HN",
+    "brain": "BRAIN", "head": "BRAIN",
+    "pelvis": "PELVIS", "pelvic": "PELVIS",
+    "unknown": "UNKNOWN", "": "UNKNOWN",
+}
+
+
+def _v2_region_one_hot(region):
+    key = _V2_REGION_ALIASES.get(str(region or "").strip().lower(), "UNKNOWN")
+    vec = np.zeros((len(_V2_REGIONS),), dtype=np.float32)
+    vec[_V2_REGIONS.index(key)] = 1.0
+    return vec
+
+
+def _auto_body_mask(vol_hu, thresh_hu=-750.0):
+    """Fast, zero-dependency CBCT-only dilated body mask (Z, Y, X) float32 in {0, 1}.
+
+    Uses a 2x XY-downsampled grid on clinical volumes (Y, X >= 128) for <100 ms
+    CPU speed, seals thin chest-wall gaps with 2D closing, fills interior air/lung
+    cavities via exact 2D exterior flood-fill (pure NumPy -- works even when scipy
+    is absent from minimal LaTIM-SNAP venvs), keeps the largest 3D component when
+    scipy is present, and dilates by ~4-6 px for a safe body margin.
+    """
+    bw = np.asarray(vol_hu, dtype=np.float32) > float(thresh_hu)
+    if not bw.any():
+        return np.ones(bw.shape, dtype=np.float32)
+    Z, Y, X = bw.shape
+    ds = (Y >= 128 and X >= 128)
+    sub = bw[:, ::2, ::2].copy() if ds else bw.copy()
+
+    def _dil2d(a, iters):
+        o = a
+        for _ in range(iters):
+            p = np.pad(o, ((0, 0), (1, 1), (1, 1)), mode="constant", constant_values=False)
+            o = p[:, 1:-1, 1:-1] | p[:, :-2, 1:-1] | p[:, 2:, 1:-1] | p[:, 1:-1, :-2] | p[:, 1:-1, 2:]
+        return o
+
+    def _ero2d(a, iters):
+        o = a
+        for _ in range(iters):
+            p = np.pad(o, ((0, 0), (1, 1), (1, 1)), mode="constant", constant_values=True)
+            o = p[:, 1:-1, 1:-1] & p[:, :-2, 1:-1] & p[:, 2:, 1:-1] & p[:, 1:-1, :-2] & p[:, 1:-1, 2:]
+        return o
+
+    # Close thin chest-wall / skin gaps before hole filling so lungs stay inside.
+    if ds:
+        sub = _ero2d(_dil2d(sub, 2), 2)
+
+    try:
+        from scipy.ndimage import binary_dilation, binary_fill_holes, label
+        lbl, n = label(sub)
+        if n > 0:
+            counts = np.bincount(lbl.ravel())
+            counts[0] = 0
+            sub = (lbl == int(counts.argmax()))
+        for z in range(sub.shape[0]):
+            if sub[z].any():
+                sub[z] = binary_fill_holes(sub[z])
+        sub = binary_dilation(sub, iterations=(2 if ds else 3))
+    except Exception:  # noqa: BLE001
+        # Pure-NumPy exact 2D axial hole fill via border-seeded exterior flood-fill.
+        air = ~sub
+        ext = np.zeros_like(air)
+        ext[:, 0, :] = air[:, 0, :]
+        ext[:, -1, :] = air[:, -1, :]
+        ext[:, :, 0] = air[:, :, 0]
+        ext[:, :, -1] = air[:, :, -1]
+        for _ in range(max(sub.shape[1], sub.shape[2])):
+            p = np.pad(ext, ((0, 0), (1, 1), (1, 1)), mode="constant", constant_values=False)
+            nxt = (ext | p[:, :-2, 1:-1] | p[:, 2:, 1:-1] | p[:, 1:-1, :-2] | p[:, 1:-1, 2:]) & air
+            if np.array_equal(nxt, ext):
+                break
+            ext = nxt
+        sub = ~ext
+        for _ in range(2 if ds else 3):
+            p = np.pad(sub, 1, mode="constant", constant_values=False)
+            sub = (p[1:-1, 1:-1, 1:-1] | p[:-2, 1:-1, 1:-1] | p[2:, 1:-1, 1:-1]
+                   | p[1:-1, :-2, 1:-1] | p[1:-1, 2:, 1:-1]
+                   | p[1:-1, 1:-1, :-2] | p[1:-1, 1:-1, 2:])
+
+    if ds:
+        sub = np.repeat(np.repeat(sub, 2, axis=1), 2, axis=2)[:, :Y, :X]
+    return sub.astype(np.float32)
+
+
+def _body_bbox_coords(mask_zyx, shape_zyx):
+    """Normalized relative coordinates (3, Z, Y, X) in [-1, 1] w.r.t. body bbox."""
+    Z, Y, X = int(shape_zyx[0]), int(shape_zyx[1]), int(shape_zyx[2])
+    if mask_zyx is not None and np.any(mask_zyx > 0.5):
+        zz = np.where(mask_zyx.any(axis=(1, 2)))[0]
+        yy = np.where(mask_zyx.any(axis=(0, 2)))[0]
+        xx = np.where(mask_zyx.any(axis=(0, 1)))[0]
+        z0, z1, y0, y1, x0, x1 = int(zz[0]), int(zz[-1]), int(yy[0]), int(yy[-1]), int(xx[0]), int(xx[-1])
+    else:
+        z0, z1, y0, y1, x0, x1 = 0, max(Z - 1, 1), 0, max(Y - 1, 1), 0, max(X - 1, 1)
+
+    def _ax(n, lo, hi):
+        span = max(float(hi - lo), 1.0)
+        c = 0.5 * (lo + hi)
+        return np.clip((np.arange(n, dtype=np.float32) - c) / (0.5 * span), -1.5, 1.5).astype(np.float32)
+
+    coords = np.empty((3, Z, Y, X), dtype=np.float32)
+    coords[0] = _ax(Z, z0, z1)[:, None, None]
+    coords[1] = _ax(Y, y0, y1)[None, :, None]
+    coords[2] = _ax(X, x0, x1)[None, None, :]
+    return coords
+
+
+def _cbct_masked_quantiles(vol_norm, mask_zyx, n_quantiles=16):
+    arr = np.clip(np.asarray(vol_norm, dtype=np.float32), -1.0, 1.0)
+    flat = arr.ravel()
+    mflat = (np.asarray(mask_zyx) > 0.5).ravel()
+    step = max(1, flat.size // 400_000)
+    sub = flat[::step]
+    body = sub[mflat[::step]]
+    if body.size < 100:
+        body = sub[sub > -0.975]
+    if body.size < 100:
+        body = sub
+    probs = np.linspace(0.02, 0.98, int(n_quantiles))
+    return np.quantile(body, probs).astype(np.float32)
+
+
+def _soft_window_norm(x_norm, soft_hu=(-200.0, 300.0), full_hu=(-1024.0, 3000.0)):
+    f_lo, f_hi = float(full_hu[0]), float(full_hu[1])
+    s_lo, s_hi = float(soft_hu[0]), float(soft_hu[1])
+    f_span = max(f_hi - f_lo, 1e-6)
+    u_lo = 2.0 * (s_lo - f_lo) / f_span - 1.0
+    u_hi = 2.0 * (s_hi - f_lo) / f_span - 1.0
+    return np.clip((x_norm - u_lo) / max(u_hi - u_lo, 1e-6) * 2.0 - 1.0, -1.0, 1.0).astype(np.float32)
+
+
+def _build_cond(vol_norm, cond_cfg, spacing=None, mask_zyx=None, region=None):
     """Assemble the (1, D) conditioning tensor described by a spec's `conditioning`."""
     import numpy as np
 
     if not cond_cfg:
         return None
     kind = cond_cfg.get("type")
+    if kind == "cbct_v2_implicit":
+        n_q = int(cond_cfg.get("n_quantiles", 16))
+        q = (_cbct_masked_quantiles(vol_norm, mask_zyx, n_q)
+             if mask_zyx is not None else _cbct_volume_quantiles(vol_norm, n_q, -0.975))
+        sp = spacing[:3] if spacing else (1.0, 1.0, 3.0)
+        logsp = np.log(np.clip(np.asarray(sp, dtype=np.float32), 0.2, 10.0))
+        reg = region if region is not None else cond_cfg.get("default_region", "UNKNOWN")
+        oh = _v2_region_one_hot(reg)
+        return np.concatenate([logsp, q, oh]).astype(np.float32)[None, :]
     if kind != "cbct_volume_quantiles":
         raise ValueError("unknown conditioning type %r" % kind)
     n_q = int(cond_cfg.get("n_quantiles", 16))
@@ -339,13 +502,18 @@ def _build_cond(vol_norm, cond_cfg, spacing=None):
 # ---------------------------------------------------------------------------
 
 def _run_inference(runner, input_name, vol, output_channels, progress,
-                   spatial, cond=None, cond_name=None):
+                   spatial, cond=None, cond_name=None,
+                   coords=None, coords_name=None, mask_vol=None):
     """vol: (1, C, Z, Y, X) float32. Returns (1, OC, Z, Y, X).
 
     ``cond`` is an optional (1, D) conditioning vector for FiLM models. It is
     computed ONCE per volume by the caller from the whole normalized image and
     forwarded unchanged to every patch, because the model was trained with
     whole-volume statistics (see ``_cbct_volume_quantiles``).
+    ``coords`` is an optional (1, 3, Z, Y, X) relative body-bbox coordinate
+    volume for v2 implicit-head models, sliced per patch alongside ``vol``.
+    ``mask_vol`` is an optional (1, 1, Z, Y, X) body mask so 3-D tiling can
+    skip completely empty air slabs.
     """
     mode = spatial.get("mode", "whole")
     if mode == "slice":
@@ -354,26 +522,32 @@ def _run_inference(runner, input_name, vol, output_channels, progress,
     if mode == "whole":
         progress(0.35)
         out = _run_once(runner, input_name, vol, output_channels,
-                        cond=cond, cond_name=cond_name)
+                        cond=cond, cond_name=cond_name,
+                        coords=coords, coords_name=coords_name)
         progress(0.85)
         return out
 
     if mode == "patches":
         return _run_patches(runner, input_name, vol, output_channels,
-                            progress, spatial, cond=cond, cond_name=cond_name)
+                            progress, spatial, cond=cond, cond_name=cond_name,
+                            coords=coords, coords_name=coords_name,
+                            mask_vol=mask_vol)
 
     raise ValueError("unknown spatial mode %r" % mode)
 
 
 def _run_once(runner, input_name, vol, output_channels,
-              cond=None, cond_name=None):
+              cond=None, cond_name=None, coords=None, coords_name=None):
     if input_name is None:  # torch runner
-        out = runner(vol, cond) if cond is not None else runner(vol)
-        return out
+        if coords is not None:
+            return runner(vol, cond, coords)
+        return runner(vol, cond) if cond is not None else runner(vol)
     # onnx runner
     feed = {input_name: vol}
     if cond is not None and cond_name:
         feed[cond_name] = cond
+    if coords is not None and coords_name:
+        feed[coords_name] = coords
     out = runner.run(None, feed)
     return np.asarray(out[0])
 
@@ -389,6 +563,10 @@ def _patch_candidates(spatial):
     while z >= 2:
         out.append([z, py, px])
         z //= 2
+    if py > 256 or px > 256:
+        # Also allow stepping down XY from 384 -> 256 on tight GPUs
+        for z_fb in (min(pz, 8), 4, 2):
+            out.append([z_fb, 256, 256])
     if pz < 8:                       # card already asks for a thin slab
         out.insert(0, [pz, py, px])
     uniq = []
@@ -399,7 +577,8 @@ def _patch_candidates(spatial):
 
 
 def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
-                 cond=None, cond_name=None):
+                 cond=None, cond_name=None, coords=None, coords_name=None,
+                 mask_vol=None):
     import numpy as np
     c, z, y, x = vol.shape[1:]
     pz, py, px = spatial.get("patch_size", [min(z, 64), min(y, 64), min(x, 64)])
@@ -411,17 +590,14 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
     #   * through-plane: Gaussian with sigma = (patch_z - 1) / 4 in slice units
     #                (== the 0.5 sigma used in normalised [-1,1] coordinates),
     #                NOT floored.
-    # The previous version used pl * 0.125 on every axis and floored the 3-D
-    # product, which down-weighted slab borders ~4x more than the research
-    # pipeline and cost ~2.9 HU of MAE on a real volume.
     sigma_scale = float(spatial.get("sigma_scale", 0.125))
     sigma_scale_z = float(spatial.get("sigma_scale_z", 0.0))
 
     def _g1d(pl, sigma):
         if pl <= 1:
             return np.ones((pl,), dtype=np.float32)
-        coords = np.arange(pl, dtype=np.float32) - (pl - 1) / 2.0
-        g = np.exp(-0.5 * (coords / max(sigma, 1e-6)) ** 2).astype(np.float32)
+        grid = np.arange(pl, dtype=np.float32) - (pl - 1) / 2.0
+        g = np.exp(-0.5 * (grid / max(sigma, 1e-6)) ** 2).astype(np.float32)
         return g / g.max()
 
     sz = (sigma_scale_z * pz) if sigma_scale_z > 0 else max((pz - 1) / 4.0, 1e-3)
@@ -429,22 +605,20 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
     w_xy = np.clip(np.outer(_g1d(py, py * sigma_scale),
                             _g1d(px, px * sigma_scale)).astype(np.float32),
                    1e-3, None)                           # in-plane, floored
-    wy, wx = None, None                                  # built per-chunk below
+    # Precompute 3-D blending kernel ONCE outside the tile loop.
+    w3_chunk = (wz[:, None, None] * w_xy[None, :, :]).astype(np.float32)[None, None]
 
-    # Match nextrt.validate._grid_starts: stride = round(patch*(1-overlap)),
-    # starts = range(0, len - patch, stride) plus a final FLUSH patch so the last
-    # tile lands exactly on the border. The previous implementation stepped
-    # `range(0, len, stride)` and zero-filled clipped tiles -- and 0.0 in
-    # normalized space is +1000 HU, i.e. a bright fake border fed to the model.
     pad_z, pad_y, pad_x = max(0, pz - z), max(0, py - y), max(0, px - x)
     if pad_z or pad_y or pad_x:
-        # vol is 5-D (N, C, Z, Y, X) -> the pad spec must have 5 entries.
         vol = np.pad(vol, ((0, 0), (0, 0), (0, pad_z), (0, pad_y), (0, pad_x)),
                      mode="edge")
+        if coords is not None:
+            coords = np.pad(coords, ((0, 0), (0, 0), (0, pad_z), (0, pad_y), (0, pad_x)),
+                            mode="edge")
+        if mask_vol is not None:
+            mask_vol = np.pad(mask_vol, ((0, 0), (0, 0), (0, pad_z), (0, pad_y), (0, pad_x)),
+                              mode="constant", constant_values=0.0)
         _, _, z, y, x = vol.shape
-    # Two full-volume buffers (output + weight sum) is the peak RAM of the 3-D
-    # path; keep it at two (the division is done in place) and fail with an
-    # actionable message instead of a bare MemoryError/ORT OOM.
     try:
         acc = np.zeros((1, output_channels, z, y, x), dtype=np.float32)
         wsum = np.zeros((1, 1, z, y, x), dtype=np.float32)
@@ -467,15 +641,39 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
 
     starts = [(zz, yy, xx) for zz in _starts(z, pz, overlap)
               for yy in _starts(y, py, overlap) for xx in _starts(x, px, overlap)]
+    if mask_vol is not None:
+        starts = [
+            (zz, yy, xx) for (zz, yy, xx) in starts
+            if mask_vol[:, :, zz:zz + pz, yy:yy + py, xx:xx + px].max() > 0.5
+        ]
 
-    total = len(starts)
-    for i, (zz, yy, xx) in enumerate(starts):
-        # In-bounds tiles only -- no zero padding.
-        patch = np.ascontiguousarray(vol[:, :, zz:zz + pz, yy:yy + py, xx:xx + px])
+    total = max(len(starts), 1)
+    batch_slabs = max(1, int(spatial.get("batch_size", 1)))
+    idx = 0
+    while idx < len(starts):
+        sub = starts[idx:idx + batch_slabs]
+        if len(sub) == 1:
+            zz, yy, xx = sub[0]
+            patch = np.ascontiguousarray(vol[:, :, zz:zz + pz, yy:yy + py, xx:xx + px])
+            co_patch = (np.ascontiguousarray(coords[:, :, zz:zz + pz, yy:yy + py, xx:xx + px])
+                        if coords is not None else None)
+            c_in = cond
+        else:
+            patch = np.ascontiguousarray(np.concatenate(
+                [vol[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] for (zz, yy, xx) in sub],
+                axis=0))
+            co_patch = (np.ascontiguousarray(np.concatenate(
+                [coords[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] for (zz, yy, xx) in sub],
+                axis=0)) if coords is not None else None)
+            c_in = np.repeat(cond, len(sub), axis=0) if cond is not None else None
         try:
             out = _run_once(runner, input_name, patch, output_channels,
-                            cond=cond, cond_name=cond_name)
+                            cond=c_in, cond_name=cond_name,
+                            coords=co_patch, coords_name=coords_name)
         except MemoryError:
+            if batch_slabs > 1:
+                batch_slabs = 1
+                continue
             raise OutOfMemoryError(
                 "not enough memory for one 3-D slab (%d x %d x %d) - the GPU/RAM "
                 "is too small for this model (patch %s). Use the 2.5-D model "
@@ -483,23 +681,26 @@ def _run_patches(runner, input_name, vol, output_channels, progress, spatial,
         except Exception as exc:  # noqa: BLE001
             msg = str(exc)
             if _is_oom(exc):
+                if batch_slabs > 1:
+                    batch_slabs = 1
+                    continue
                 raise OutOfMemoryError(
                     "inference ran out of memory on a %d x %d x %d slab (3-D model, "
                     "patch %s): %s\nUse the 2.5-D model (--model 2.5d), which needs "
                     "far less memory, or a GPU with more VRAM."
                     % (pz, py, px, list(spatial.get("patch_size", [])), msg))
             raise
-        # NOTE: this used to unpack a 3-D weight block into three names
-        # (`wz_, wy_, wx_ = w3[...]`), which only works when the slab depth is
-        # exactly 3. Any 3-D model with patch_z != 3 raised
-        # "too many values to unpack". Build the separable weights explicitly.
-        w3_chunk = (wz[:, None, None] * w_xy[None, :, :]).astype(np.float32)
-        acc[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += (
-            out[:, :, :pz, :py, :px] * w3_chunk[None, None])
-        wsum[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += w3_chunk[None, None]
-        progress(0.35 + 0.5 * (i + 1) / total)
+        for k, (zz, yy, xx) in enumerate(sub):
+            acc[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += (
+                out[k:k + 1, :, :pz, :py, :px] * w3_chunk)
+            wsum[:, :, zz:zz + pz, yy:yy + py, xx:xx + px] += w3_chunk
+        idx += len(sub)
+        progress(0.35 + 0.5 * idx / total)
+    empty = wsum <= 0.0
     np.maximum(wsum, 1e-8, out=wsum)      # in place: no third full volume
     res = np.divide(acc, wsum, out=acc)   # in place
+    if mask_vol is not None and np.any(empty):
+        res[np.broadcast_to(empty, res.shape)] = -1.0
     oz, oy, ox = res.shape[2] - pad_z, res.shape[3] - pad_y, res.shape[4] - pad_x
     return res[:, :, :oz, :oy, :ox]
 
@@ -662,31 +863,70 @@ def _sw2d(runner, input_name, im, output_channels, ph, pw, overlap, sigma_scale=
 
 def _run_plane(runner, input_name, vol, output, output_channels, spatial, plane,
                progress, pstart, pend):
-    """Fill ``output`` (1, OC, X, Y, Z) by running the 2D model per slice."""
+    """Fill ``output`` (1, OC, Z, Y, X) by running the 2D/2.5D model per slice."""
     ph, pw = spatial.get("patch_size", [256, 256])[:2]
     overlap = float(spatial.get("overlap", 0.0))
     sigma_scale = float(spatial.get("sigma_scale", 0.5))
-    c = vol.shape[1]
-    # 2.5D: feed the model a stack of `stack_slices` adjacent slices as channels
-    # instead of a single slice. Trained that way (n_slices = model input
-    # channels), replicate-padded at the volume ends. Only meaningful along the
-    # axis the model was trained on, so it is axial-only.
     stack = int(spatial.get("stack_slices", 1) or 1)
     half = stack // 2
     if stack > 1 and plane != "axial":
         raise ValueError("stack_slices=%d is only supported with plane='axial' "
                          "(the 2.5D model was trained on axial stacks)" % stack)
     if plane == "axial":
-        n = vol.shape[2]                      # Z
-        for i in range(n):
-            if stack > 1:
-                idx = np.clip(np.arange(i - half, i + half + 1), 0, n - 1)
-                slab = np.concatenate([vol[:, :, j, :, :] for j in idx], axis=1)
-            else:
-                slab = vol[:, :, i, :, :]     # (1, C, Y, X)
-            out = _sw2d(runner, input_name, slab, output_channels, ph, pw, overlap, sigma_scale)
-            output[:, :, i, :, :] = out
-            progress(pstart + (pend - pstart) * (i + 1) / n)
+        n, h, w = vol.shape[2], vol.shape[3], vol.shape[4]
+        he, we = min(ph, h), min(pw, w)
+        w2 = _gauss2d(ph, pw, sigma_scale)[None, None]
+        step_h = max(1, int(he * (1.0 - overlap)))
+        step_w = max(1, int(we * (1.0 - overlap)))
+        starts_h = _monai_starts([h], [he], [step_h])[0]
+        starts_w = _monai_starts([w], [we], [step_w])[0]
+        grid = []
+        wgt = np.zeros((1, 1, h, w), dtype=np.float32)
+        for yy in starts_h:
+            eh = min(yy + he, h); wh = eh - yy
+            for xx in starts_w:
+                ew = min(xx + we, w); ww = ew - xx
+                grid.append((yy, xx, wh, ww))
+                wgt[:, :, yy:yy + wh, xx:xx + ww] += w2[:, :, :wh, :ww]
+        np.maximum(wgt, 1e-8, out=wgt)
+
+        # Batch tiles across slices (default 16 tiles/call) to saturate GPU,
+        # falling back smoothly on OOM. Bit-exact vs per-slice _sw2d.
+        batch_tiles = max(1, int(spatial.get("batch_size", 16)))
+        all_tiles = [(z_i, yy, xx, wh, ww) for z_i in range(n) for (yy, xx, wh, ww) in grid]
+        acc = np.zeros((n, output_channels, h, w), dtype=np.float32)
+        total = max(len(all_tiles), 1)
+        pos = 0
+        while pos < len(all_tiles):
+            sub = all_tiles[pos:pos + batch_tiles]
+            patches = []
+            for (z_i, yy, xx, wh, ww) in sub:
+                if stack > 1:
+                    z_idx = np.clip(np.arange(z_i - half, z_i + half + 1), 0, n - 1)
+                    sl = np.take(vol[0, :, :, yy:yy + wh, xx:xx + ww], z_idx, axis=1)
+                    sl = sl.transpose(1, 0, 2, 3).reshape(-1, wh, ww)
+                else:
+                    sl = vol[0, :, z_i, yy:yy + wh, xx:xx + ww]
+                if wh == he and ww == we:
+                    patches.append(sl)
+                else:
+                    buf = np.zeros((sl.shape[0], he, we), dtype=np.float32)
+                    buf[:, :wh, :ww] = sl
+                    patches.append(buf)
+            batched = np.ascontiguousarray(np.stack(patches, axis=0), dtype=np.float32)
+            try:
+                outs = _invoke(runner, input_name, batched)
+            except Exception as exc:  # noqa: BLE001
+                if _is_oom(exc) and batch_tiles > 1:
+                    batch_tiles = max(1, batch_tiles // 2)
+                    log.warning("2D/2.5D OOM; retrying with batch_size=%d", batch_tiles)
+                    continue
+                raise
+            for k, (z_i, yy, xx, wh, ww) in enumerate(sub):
+                acc[z_i, :, yy:yy + wh, xx:xx + ww] += outs[k, :, :wh, :ww] * w2[0, :, :wh, :ww]
+            pos += len(sub)
+            progress(pstart + (pend - pstart) * pos / total)
+        output[0] = (acc / wgt[0]).transpose(1, 0, 2, 3)  # (OC, Z, Y, X)
     elif plane == "coronal":
         n = vol.shape[3]                      # Y
         for i in range(n):
@@ -807,7 +1047,7 @@ class ModelRunner:
             return None
 
     def run(self, vol, progress=lambda f: None, spatial_override=None,
-            spacing=None, metadata=None):
+            spacing=None, metadata=None, mask=None, region=None):
         """vol: (C, Z, Y, X) float32 -- the models' native (MONAI) layout.
         Returns (OC, Z, Y, X) float32. `server.py` transposes to/from its own
         (C, X, Y, Z) convention once, at the call site.
@@ -849,27 +1089,91 @@ class ModelRunner:
         if spatial.get("mode") == "slice":
             vol, crop = _pad_slices_to_patch(vol, spatial, spec, planes)
 
+        vol_raw_hu = vol[0] if vol.ndim == 4 else vol
         vol = _apply_preprocess(spec.preprocess.get("type"), spec.preprocess, vol)
         progress(0.12)
 
-        inp = vol[None, ...]  # (1, C, Z, Y, X)
-        # FiLM conditioning: built ONCE per volume from the whole normalized
-        # image (not per patch), then forwarded unchanged to every patch call.
         cond_cfg = spec.spec.get("conditioning") or {}
-        cond = _build_cond(vol, cond_cfg, spacing=spacing)
-        cond_name = cond_cfg.get("input_name", "cond") if cond is not None else None
+        coords = None
+        coords_name = None
+        v2_mask = None
+        if cond_cfg.get("type") == "cbct_v2_implicit":
+            # Universal v2 3D NAFNet-LSKA + RegionImplicitHead:
+            # 3-channel masked input [cbct_global, cbct_softwin, body_mask]
+            # + 25-D cond + normalized body-bbox relative coordinates.
+            if mask is not None:
+                v2_mask = (np.asarray(mask, dtype=np.float32) > 0.5).astype(np.float32)
+            else:
+                v2_mask = _auto_body_mask(vol_raw_hu, float(cond_cfg.get("auto_mask_thresh_hu", -500.0)))
+            src_m = np.where(v2_mask > 0.5, np.clip(vol[0], -1.0, 1.0), -1.0).astype(np.float32)
+            full_hu = (float(spec.preprocess.get("min", -1024.0)),
+                       float(spec.preprocess.get("max", 3000.0)))
+            soft_hu = tuple(cond_cfg.get("soft_window_hu", (-200.0, 300.0)))
+            soft_m = np.where(v2_mask > 0.5, _soft_window_norm(src_m, soft_hu, full_hu), -1.0).astype(np.float32)
+            inp = np.stack([src_m, soft_m, v2_mask], axis=0)[None, ...]   # (1, 3, Z, Y, X)
+            cond = _build_cond(src_m, cond_cfg, spacing=spacing, mask_zyx=v2_mask, region=region)
+            cond_name = cond_cfg.get("input_name", "cond")
+            coords = _body_bbox_coords(v2_mask, src_m.shape)[None, ...]   # (1, 3, Z, Y, X)
+            coords_name = cond_cfg.get("coords_name", "coords")
+        else:
+            inp = vol[None, ...]  # (1, C, Z, Y, X)
+            # FiLM conditioning: built ONCE per volume from the whole normalized
+            # image (not per patch), then forwarded unchanged to every patch call.
+            cond = _build_cond(vol, cond_cfg, spacing=spacing)
+            cond_name = cond_cfg.get("input_name", "cond") if cond is not None else None
+        # Optional foreground body-bbox cropping for 3-D masked models: skips
+        # huge empty air margins around the patient (often collapsing 2x2 XY
+        # tiling down to a single 1x1 full-body slab = 2-4x speedup with zero
+        # quality loss; coords & cond were already computed on the full volume).
+        fg_box = None
+        inp_run, coords_run, mask_run = inp, coords, (v2_mask[None, None] if v2_mask is not None else None)
+        if (v2_mask is not None
+                and spatial.get("mode") == "patches"
+                and spatial.get("crop_foreground", True)
+                and np.any(v2_mask > 0.5)):
+            Z_f, Y_f, X_f = v2_mask.shape
+            zz = np.where(v2_mask.any(axis=(1, 2)))[0]
+            yy = np.where(v2_mask.any(axis=(0, 2)))[0]
+            xx = np.where(v2_mask.any(axis=(0, 1)))[0]
+            mz = int(spatial.get("crop_margin_z", 4))
+            mxy = int(spatial.get("crop_margin_xy", 16))
+            z0, z1 = max(0, int(zz[0]) - mz), min(Z_f, int(zz[-1]) + 1 + mz)
+            y0, y1 = max(0, int(yy[0]) - mxy), min(Y_f, int(yy[-1]) + 1 + mxy)
+            x0, x1 = max(0, int(xx[0]) - mxy), min(X_f, int(xx[-1]) + 1 + mxy)
+            if (z1 - z0) < Z_f or (y1 - y0) < Y_f or (x1 - x0) < X_f:
+                fg_box = (z0, z1, y0, y1, x0, x1)
+                inp_run = inp[:, :, z0:z1, y0:y1, x0:x1]
+                coords_run = coords[:, :, z0:z1, y0:y1, x0:x1] if coords is not None else None
+                mask_run = mask_run[:, :, z0:z1, y0:y1, x0:x1]
+
         # 3-D models: if the slab does not fit in VRAM, retry with a thinner
-        # slab (8 -> 4 -> 2 slices) instead of failing. The exported graph has a
-        # dynamic depth axis, so this only trades speed and a little blending
-        # quality for being able to run on a shared/small GPU.
+        # slab (16 -> 8 -> 4 -> 2 slices) instead of failing. When `adaptive_xy`
+        # is enabled (dynamic ONNX spatial axes), try a single tight multiple-of-16
+        # full-body XY slab first (e.g. 16x320x432 instead of 2x2 tiles of 16x384x384
+        # = 2-3.6x faster and zero XY seams!), falling back to the fixed ladder on OOM.
         cands = _patch_candidates(spatial)
+        if (spatial.get("mode") == "patches"
+                and spatial.get("adaptive_xy", False)
+                and cands and cands[0] is not None):
+            max_xy = int(spatial.get("max_adaptive_xy", 512))
+            align = int(spatial.get("xy_align", 16))
+            pz0 = int(cands[0][0])
+            cy, cx = int(inp_run.shape[3]), int(inp_run.shape[4])
+            py_dyn = max(align, ((cy + align - 1) // align) * align)
+            px_dyn = max(align, ((cx + align - 1) // align) * align)
+            if py_dyn <= max_xy and px_dyn <= max_xy:
+                dyn = [pz0, py_dyn, px_dyn]
+                if dyn != cands[0]:
+                    cands = [dyn] + [c for c in cands if c != dyn]
         out = None
         for i, cand in enumerate(cands):
             sp = spatial if cand is None else dict(spatial, patch_size=cand)
             try:
-                out = _run_inference(self._runner, self._input_name, inp,
+                out = _run_inference(self._runner, self._input_name, inp_run,
                                      spec.output_channels, progress, sp,
-                                     cond=cond, cond_name=cond_name)
+                                     cond=cond, cond_name=cond_name,
+                                     coords=coords_run, coords_name=coords_name,
+                                     mask_vol=mask_run)
                 break
             except OutOfMemoryError as exc:  # noqa: PERF203
                 if i == len(cands) - 1:
@@ -879,9 +1183,17 @@ class ModelRunner:
                 progress(0.10)
         if out is None:      # pragma: no cover - the loop always assigns or raises
             raise RuntimeError("inference produced no output")
+        if fg_box is not None:
+            z0, z1, y0, y1, x0, x1 = fg_box
+            full_out = np.full((1, spec.output_channels) + v2_mask.shape, -1.0, dtype=np.float32)
+            full_out[:, :, z0:z1, y0:y1, x0:x1] = out
+            out = full_out
         out = np.asarray(out[0])  # (OC, Z, Y, X)
         out = _apply_postprocess(spec.postprocess.get("type"), spec.postprocess, out)
         out = np.asarray(out, dtype=np.float32)
+        if v2_mask is not None:
+            floor_hu = float(spec.postprocess.get("min", -1024.0))
+            out = np.where(v2_mask[None] > 0.5, out, floor_hu).astype(np.float32)
 
         # Undo the padding (drop the appended background slab).
         if any(crop):

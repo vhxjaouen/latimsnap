@@ -167,3 +167,190 @@ def test_oom_detector_recognises_the_bfc_arena_message():
     assert _is_oom(exc)
     assert _is_oom(RuntimeError("CUDA failure 2: out of memory"))
     assert not _is_oom(RuntimeError("invalid input name: cond"))
+
+
+def test_v2_implicit_model_runner_feeds_3ch_cond25_and_sliced_coords():
+    """Verify cbct_v2_implicit builds 3-ch masked input, 25-D cond, and sliced coords."""
+    from latimsnap_i2i import model_loader as ml
+
+    class _RecorderV2:
+        def __init__(self):
+            self.feeds = []
+
+        def run(self, _out, feed):
+            self.feeds.append({k: np.asarray(v).shape for k, v in feed.items()})
+            self.last = feed
+            # Identity on channel 0 (normalized CBCT)
+            return [np.array(feed["input"][:, :1], dtype=np.float32)]
+
+    spec = ml.ModelSpec({
+        "id": "v2_fake", "framework": "onnx", "input_channels": 3, "output_channels": 1,
+        "preprocessing": {"type": "minmax", "min": -1024.0, "max": 3000.0},
+        "postprocessing": {"type": "denorm_minmax", "min": -1024.0, "max": 3000.0},
+        "conditioning": {
+            "type": "cbct_v2_implicit", "input_name": "cond", "coords_name": "coords",
+            "n_quantiles": 16, "soft_window_hu": [-200.0, 300.0],
+            "spacing_log": True, "default_region": "UNKNOWN",
+        },
+        "spatial": {"mode": "patches", "dim": 3, "patch_size": [8, 32, 32], "overlap": 0.25},
+    })
+    r = ml.ModelRunner(spec)
+    rec = _RecorderV2()
+    r._runner, r._input_name = rec, "input"
+
+    # Non-cubic synthetic CBCT volume in HU with a central body phantom
+    vol = np.full((1, 14, 44, 40), -1000.0, dtype=np.float32)
+    vol[:, 2:12, 8:36, 6:34] = 40.0
+    out = r.run(vol, spacing=(1.0, 1.0, 3.0), region="Head and Neck")
+
+    assert out.shape == vol.shape
+    assert rec.feeds, "runner was never called"
+    for f in rec.feeds:
+        assert f["input"] == (1, 3, 8, 32, 32)
+        assert f["cond"] == (1, 25)
+        assert f["coords"] == (1, 3, 8, 32, 32)
+    # Region one-hot for HN is slot 2 -> index 19+2 = 21
+    assert rec.last["cond"][0, 21] == 1.0
+    assert rec.last["cond"][0, 19:25].sum() == 1.0
+    # Body region round-trips near 40 HU; outside body stays -1024 HU
+    assert np.allclose(out[:, 4:10, 14:30, 12:28], 40.0, atol=1e-2)
+    assert np.allclose(out[:, 0, 0, 0], -1024.0, atol=1e-2)
+
+
+def test_foreground_crop_skips_empty_tiles_and_preserves_output():
+    from latimsnap_i2i import model_loader as ml
+
+    class _CounterV2:
+        def __init__(self):
+            self.calls = 0
+
+        def run(self, _out, feed):
+            self.calls += 1
+            return [np.array(feed["input"][:, :1], dtype=np.float32)]
+
+    base_spec = {
+        "id": "v2_crop", "framework": "onnx", "input_channels": 3, "output_channels": 1,
+        "preprocessing": {"type": "minmax", "min": -1024.0, "max": 3000.0},
+        "postprocessing": {"type": "denorm_minmax", "min": -1024.0, "max": 3000.0},
+        "conditioning": {
+            "type": "cbct_v2_implicit", "input_name": "cond", "coords_name": "coords",
+            "n_quantiles": 16, "soft_window_hu": [-200.0, 300.0],
+            "spacing_log": True, "default_region": "UNKNOWN",
+        },
+        "spatial": {
+            "mode": "patches", "dim": 3, "patch_size": [8, 32, 32],
+            "overlap": 0.25, "crop_margin_z": 1, "crop_margin_xy": 2,
+        },
+    }
+    vol = np.full((1, 24, 64, 64), -1000.0, dtype=np.float32)
+    vol[:, 8:16, 20:40, 20:40] = 50.0
+    msk = np.zeros((24, 64, 64), dtype=np.float32)
+    msk[8:16, 20:40, 20:40] = 1.0
+
+    r_full = ml.ModelRunner(ml.ModelSpec(base_spec))
+    c_full = _CounterV2()
+    r_full._runner, r_full._input_name = c_full, "input"
+    out_full = r_full.run(vol, mask=msk, spatial_override={"crop_foreground": False})
+
+    r_crop = ml.ModelRunner(ml.ModelSpec(base_spec))
+    c_crop = _CounterV2()
+    r_crop._runner, r_crop._input_name = c_crop, "input"
+    out_crop = r_crop.run(vol, mask=msk, spatial_override={"crop_foreground": True})
+
+    assert c_crop.calls < c_full.calls, f"expected fewer calls: {c_crop.calls} vs {c_full.calls}"
+    assert np.allclose(out_crop, out_full, atol=1e-3)
+
+
+def test_batched_25d_axial_matches_single_slice():
+    from latimsnap_i2i import model_loader as ml
+
+    class _CenterSlice25D:
+        def __init__(self):
+            self.max_batch = 0
+
+        def run(self, _out, feed):
+            x = np.asarray(feed["input"], dtype=np.float32)
+            self.max_batch = max(self.max_batch, x.shape[0])
+            # Return center slice (index 2 of 5-slice stack) * 0.5 + 0.1
+            return [x[:, 2:3] * 0.5 + 0.1]
+
+    spec = ml.ModelSpec({
+        "id": "fake_25d", "framework": "onnx", "input_channels": 5, "output_channels": 1,
+        "preprocessing": {"type": "minmax", "min": -1000.0, "max": 3000.0},
+        "postprocessing": {"type": "denorm_minmax", "min": -1000.0, "max": 3000.0},
+        "spatial": {
+            "mode": "slice", "dim": 2, "patch_size": [16, 16],
+            "plane": "axial", "ensemble_planes": ["axial"], "ensemble": "none",
+            "overlap": 0.25, "sigma_scale": 0.125, "stack_slices": 5,
+        },
+    })
+    rng = np.random.default_rng(7)
+    vol = rng.uniform(-900.0, 800.0, size=(1, 10, 24, 28)).astype(np.float32)
+
+    r1 = ml.ModelRunner(spec); m1 = _CenterSlice25D()
+    r1._runner, r1._input_name = m1, "input"
+    o1 = r1.run(vol, spatial_override={"batch_size": 1})
+
+    r16 = ml.ModelRunner(spec); m16 = _CenterSlice25D()
+    r16._runner, r16._input_name = m16, "input"
+    o16 = r16.run(vol, spatial_override={"batch_size": 16})
+
+    assert m16.max_batch > 1
+    assert np.allclose(o1, o16, atol=1e-5)
+
+
+def test_auto_body_mask_fills_internal_lung_cavity_without_scipy():
+    from latimsnap_i2i import model_loader as ml
+
+    # Synthetic hollow torso: soft-tissue shell (0 HU) surrounding dark air-filled lung (-950 HU)
+    vol = np.full((6, 48, 48), -1000.0, dtype=np.float32)
+    vol[1:5, 8:40, 8:40] = 0.0        # torso wall
+    vol[1:5, 16:32, 16:32] = -950.0   # interior lung cavity (< -750 HU)
+    mask = ml._auto_body_mask(vol, thresh_hu=-750.0)
+    assert mask.shape == vol.shape
+    # Center of the lung cavity MUST be filled (mask == 1.0)
+    assert mask[2, 24, 24] == 1.0
+    # Corner far outside torso MUST stay 0.0
+    assert mask[0, 0, 0] == 0.0
+
+
+def test_adaptive_xy_uses_single_tight_mult16_slab():
+    from latimsnap_i2i import model_loader as ml
+
+    shapes = []
+
+    class _Spy:
+        def run(self, _out, feed):
+            shapes.append(tuple(feed["input"].shape))
+            return [np.array(feed["input"][:, :1], dtype=np.float32)]
+
+    spec = ml.ModelSpec({
+        "id": "v2_dyn", "framework": "onnx", "input_channels": 3, "output_channels": 1,
+        "preprocessing": {"type": "minmax", "min": -1024.0, "max": 3000.0},
+        "postprocessing": {"type": "denorm_minmax", "min": -1024.0, "max": 3000.0},
+        "conditioning": {
+            "type": "cbct_v2_implicit", "input_name": "cond", "coords_name": "coords",
+            "n_quantiles": 16, "soft_window_hu": [-200.0, 300.0],
+            "spacing_log": True, "default_region": "UNKNOWN",
+        },
+        "spatial": {
+            "mode": "patches", "dim": 3, "patch_size": [8, 384, 384],
+            "overlap": 0.25, "crop_foreground": True, "adaptive_xy": True,
+            "max_adaptive_xy": 512, "crop_margin_z": 0, "crop_margin_xy": 4,
+        },
+    })
+    r = ml.ModelRunner(spec)
+    r._runner, r._input_name = _Spy(), "input"
+
+    # Body fits in 40x50 inside a 96x96 volume -> cropped 48x58 -> rounded mult16 = 48x64 (NOT 384x384!)
+    vol = np.full((1, 8, 96, 96), -1000.0, dtype=np.float32)
+    vol[:, :, 28:68, 20:70] = 25.0
+    msk = np.zeros((8, 96, 96), dtype=np.float32)
+    msk[:, 28:68, 20:70] = 1.0
+    out = r.run(vol, mask=msk)
+    assert len(shapes) == 1
+    assert shapes[0] == (1, 3, 8, 48, 64)
+    assert np.allclose(out[:, :, 28:68, 20:70], 25.0, atol=1e-2)
+
+
+

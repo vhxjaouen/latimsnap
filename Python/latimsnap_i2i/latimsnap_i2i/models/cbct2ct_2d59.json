@@ -36,7 +36,8 @@
     "ensemble": "none",
     "overlap": 0.25,
     "sigma_scale": 0.125,
-    "stack_slices": 9
+    "stack_slices": 9,
+    "batch_size": 16
   },
   "output_dtype": "float32",
   "training": {
